@@ -25,8 +25,13 @@ export interface User {
  * Shelf display style
  * - 'bottom': shelf line only along the bottom of each row (no background)
  * - 'full': shelf line goes all the way around each row as a rectangle (with background)
+ * - 'stack': no shelf — large spines laid flat in a vertical stack, scrolled up and down
+ * - 'row': no shelf — large spines standing upright in one row, scrolled left and right
  */
-export type ShelfStyle = 'bottom' | 'full';
+export type ShelfStyle = 'bottom' | 'full' | 'stack' | 'row';
+
+/** The two "no shelf" layouts */
+export type ShelflessStyle = Extract<ShelfStyle, 'stack' | 'row'>;
 
 /**
  * Bookshelf - a collection of books
@@ -100,6 +105,11 @@ export interface Book {
   ai_spine_url?: string | null;
   /** The owner picked the AI spine over the book's real spine photo. */
   use_ai_spine?: boolean;
+  /**
+   * The owner picked the cloth placeholder over every spine image the book
+   * has (photo or AI). Read it through `getSpineImageRef`.
+   */
+  use_placeholder_spine?: boolean;
   cover_image_url: string | null;
   shelf_id: string;
   position: number;
@@ -135,9 +145,13 @@ export interface CommunityBookSpine {
  */
 export interface SpineOption {
   key: string;
-  kind: 'community' | 'ai';
-  /** Storage path or URL to draw; resolve with `useSpineImageUrl`. */
-  image_url: string;
+  /** `placeholder` is the cloth spine drawn from the title, with no image. */
+  kind: 'community' | 'ai' | 'placeholder';
+  /**
+   * Storage path or URL to draw; resolve with `useSpineImageUrl`. Null only
+   * for the placeholder, which matches `getSpineImageRef` returning null.
+   */
+  image_url: string | null;
   /**
    * The books row carrying this photo. Absent for the AI spine, and for the
    * book's current photo when it isn't among the fetched community rows.
@@ -218,6 +232,7 @@ export interface UpdateBookInput {
   stack_id?: string | null;
   stack_position?: number;
   use_ai_spine?: boolean;
+  use_placeholder_spine?: boolean;
 }
 
 // ============================================

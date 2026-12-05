@@ -14,6 +14,7 @@ import { Platform, Settings } from 'react-native';
 import type { WidgetData, WidgetBookshelf, Bookshelf, Book } from '@/types';
 import { getSpineWidgetUrls } from '@/services/storage';
 import { getSpineImageRef } from '@/utils/placeholderSpine';
+import { isShelflessStyle } from '@/utils/shelfLayout';
 
 const WIDGET_DATA_KEY = '@tinyshelves_widget_data';
 const WIDGET_SELECTED_SHELF_KEY = '@tinyshelves_widget_shelf';
@@ -77,7 +78,9 @@ function pushToWidget(widgetData: WidgetData, isPremium: boolean): void {
       id: shelf.id,
       name: shelf.name,
       coverColor: shelf.cover_color,
-      shelfStyle: shelf.shelf_style,
+      // The widget draws a shelf either way; an open shelf is the closest
+      // match to the no-shelf layouts.
+      shelfStyle: isShelflessStyle(shelf.shelf_style) ? 'bottom' : shelf.shelf_style,
       books: shelf.books.map((b) => ({
         id: b.id,
         title: b.title,

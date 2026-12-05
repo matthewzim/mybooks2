@@ -164,6 +164,7 @@ export interface Database {
           stack_id: string | null;
           stack_position: number;
           use_ai_spine: boolean;
+          use_placeholder_spine: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -178,6 +179,7 @@ export interface Database {
           stack_id?: string | null;
           stack_position?: number;
           use_ai_spine?: boolean;
+          use_placeholder_spine?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -192,6 +194,7 @@ export interface Database {
           stack_id?: string | null;
           stack_position?: number;
           use_ai_spine?: boolean;
+          use_placeholder_spine?: boolean;
           created_at?: string;
           updated_at?: string;
         };

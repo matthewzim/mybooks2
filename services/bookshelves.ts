@@ -48,6 +48,7 @@ const PREVIEW_ITEM_SELECT = `
   stack_id,
   stack_position,
   use_ai_spine,
+  use_placeholder_spine,
   created_at,
   updated_at,
   book:books(
@@ -100,6 +101,7 @@ function itemToBook(item: any): Book {
     stack_id: item.stack_id ?? null,
     stack_position: item.stack_position ?? 0,
     use_ai_spine: item.use_ai_spine ?? false,
+    use_placeholder_spine: item.use_placeholder_spine ?? false,
     created_at: item.created_at,
     updated_at: item.updated_at,
   };
