@@ -99,13 +99,13 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>Your shelves</Text>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>TINYSHELVES</Text>
             <Text style={[styles.heading, { color: colors.text }]}>My Library</Text>
-            <Text style={[styles.subheading, { color: colors.textSecondary }]}>
-              {bookshelves.length === 0
-                ? 'Build a reading space that feels intentional from the first shelf onward.'
-                : `${bookshelves.length} ${bookshelves.length === 1 ? 'bookshelf' : 'bookshelves'} organized and ready to explore.`}
-            </Text>
+            {bookshelves.length === 0 && (
+              <Text style={[styles.subheading, { color: colors.textSecondary }]}>
+                Build a reading space that feels intentional from the first shelf onward.
+              </Text>
+            )}
           </View>
           <Pressable
             style={({ pressed }) => [
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.md,
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: Spacing.md,
   },
   headerText: {
@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing.xs,
     ...Shadows.md,
   },
   subheading: {
