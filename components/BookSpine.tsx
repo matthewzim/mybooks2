@@ -185,6 +185,53 @@ export function SpineArt({ book, height, showLoading = true, onReady }: SpineArt
 }
 
 /**
+ * Tallest a cloth placeholder is laid out at. Taller spines draw it at this
+ * height and magnify it, so the title and gilt bands grow with the spine
+ * instead of sitting tiny in the middle of a near full-screen book.
+ */
+export const SPINE_ART_MAX_HEIGHT = BookSpineConstants.maxHeight;
+
+interface SpineArtBoxProps {
+  book: Book;
+  /** Upright size of the spine the art fills */
+  width: number;
+  height: number;
+  showLoading?: boolean;
+  onReady?: () => void;
+}
+
+/**
+ * SpineArt for an upright spine of any size. Photos are drawn at full size so
+ * they stay sharp; placeholders are drawn at shelf size and magnified (the
+ * same way the 3D book draws its spine face, so the two match).
+ */
+export function SpineArtBox({ book, width, height, showLoading, onReady }: SpineArtBoxProps) {
+  const hasImage = Boolean(getSpineImageRef(book));
+  const artHeight = hasImage ? height : Math.min(height, SPINE_ART_MAX_HEIGHT);
+  const scale = artHeight > 0 ? height / artHeight : 1;
+
+  if (scale === 1) {
+    return <SpineArt book={book} height={height} showLoading={showLoading} onReady={onReady} />;
+  }
+
+  const artWidth = width / scale;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        width: artWidth,
+        height: artHeight,
+        left: (width - artWidth) / 2,
+        top: (height - artHeight) / 2,
+        transform: [{ scale }],
+      }}
+    >
+      <SpineArt book={book} height={artHeight} showLoading={showLoading} onReady={onReady} />
+    </View>
+  );
+}
+
+/**
  * Memoised on the fields that affect what is drawn.
  *
  * The grid measures every spine image asynchronously and stores the result in
@@ -204,6 +251,7 @@ export const BookSpine = React.memo(
     prev.book.image_url === next.book.image_url &&
     prev.book.ai_spine_url === next.book.ai_spine_url &&
     prev.book.use_ai_spine === next.book.use_ai_spine &&
+    prev.book.use_placeholder_spine === next.book.use_placeholder_spine &&
     prev.book.title === next.book.title &&
     prev.book.author === next.book.author
 );

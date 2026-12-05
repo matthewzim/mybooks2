@@ -2,8 +2,9 @@
  * SpinePicker Component
  *
  * A horizontal row of the spines a book can use — real spine photos first,
- * then the book's AI-generated spine — standing side by side like books on a
- * shelf. The spine in use is ringed and ticked; tapping another applies it.
+ * then the book's AI-generated spine, then the cloth placeholder drawn from
+ * the title — standing side by side like books on a shelf. The spine in use
+ * is ringed and ticked; tapping another applies it.
  *
  * Used in the BookDetailModal edit view and in SpinePickerModal.
  */
@@ -20,6 +21,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { SpineArt } from '@/components/BookSpine';
 import { booksService } from '@/services/books';
 import { useSpineImageUrl } from '@/hooks/useSpineImageUrl';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
@@ -34,6 +36,11 @@ const SPINE_MIN_WIDTH = 26;
 const SPINE_MAX_WIDTH = 124;
 /** Width used until the image has loaded and reported its real proportions. */
 const SPINE_FALLBACK_WIDTH = 40;
+/** The cloth placeholder has no image to take proportions from. */
+const PLACEHOLDER_SPINE_WIDTH = 44;
+
+/** Always offered last, so a book can go back to its cloth spine. */
+const PLACEHOLDER_OPTION: SpineOption = { key: 'placeholder', kind: 'placeholder', image_url: null };
 const RING_WIDTH = 2;
 const RING_GAP = 3;
 const CHECK_SIZE = 22;
@@ -57,7 +64,7 @@ interface SpinePickerProps {
 function SpinePickerItem({
   option,
   index,
-  bookTitle,
+  book,
   isSelected,
   isSaving,
   disabled,
@@ -65,7 +72,7 @@ function SpinePickerItem({
 }: {
   option: SpineOption;
   index: number;
-  bookTitle: string;
+  book: Book;
   isSelected: boolean;
   isSaving: boolean;
   disabled: boolean;
@@ -74,10 +81,19 @@ function SpinePickerItem({
   const { colors } = useTheme();
   const resolvedImageUrl = useSpineImageUrl(option.image_url);
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
+  const isPlaceholder = option.kind === 'placeholder';
+  // SpineArt draws whatever spine the book resolves to; forcing the
+  // placeholder flag makes it draw the cloth spine the shelf would show.
+  const placeholderBook = useMemo(
+    () => (isPlaceholder ? { ...book, use_placeholder_spine: true } : null),
+    [isPlaceholder, book]
+  );
 
-  const width = aspectRatio
-    ? Math.round(Math.max(SPINE_MIN_WIDTH, Math.min(SPINE_MAX_WIDTH, SPINE_HEIGHT * aspectRatio)))
-    : SPINE_FALLBACK_WIDTH;
+  const width = isPlaceholder
+    ? PLACEHOLDER_SPINE_WIDTH
+    : aspectRatio
+      ? Math.round(Math.max(SPINE_MIN_WIDTH, Math.min(SPINE_MAX_WIDTH, SPINE_HEIGHT * aspectRatio)))
+      : SPINE_FALLBACK_WIDTH;
 
   return (
     <Pressable
@@ -85,7 +101,7 @@ function SpinePickerItem({
       disabled={disabled}
       hitSlop={4}
       accessibilityRole="button"
-      accessibilityLabel={`Spine option ${index + 1}`}
+      accessibilityLabel={isPlaceholder ? 'Placeholder spine' : `Spine option ${index + 1}`}
       accessibilityState={{ selected: isSelected, disabled, busy: isSaving }}
       style={({ pressed }) => [
         styles.item,
@@ -96,11 +112,13 @@ function SpinePickerItem({
       <View
         style={[
           styles.spine,
-          { width, backgroundColor: getClothColor(bookTitle) },
+          { width, backgroundColor: getClothColor(book.title) },
           disabled && !isSelected && !isSaving && styles.spineDimmed,
         ]}
       >
-        {resolvedImageUrl ? (
+        {placeholderBook ? (
+          <SpineArt book={placeholderBook} height={SPINE_HEIGHT} showLoading={false} />
+        ) : resolvedImageUrl ? (
           <Image
             source={{ uri: resolvedImageUrl }}
             style={styles.spineImage}
@@ -174,14 +192,16 @@ export function SpinePicker({ book, onBookUpdated, actions, busy = false }: Spin
 
   // A photo the user has just scanned or uploaded isn't among the fetched
   // options yet; show it first so the spine in use is always in the row.
+  // The placeholder closes the row, so there is always something to pick.
   const currentPhoto = book?.image_url ?? null;
-  const displayOptions = useMemo(() => {
+  const imageOptions = useMemo(() => {
     if (!currentPhoto || options.some((o) => o.kind === 'community' && o.image_url === currentPhoto)) {
       return options;
     }
     const own: SpineOption = { key: `current:${currentPhoto}`, kind: 'community', image_url: currentPhoto };
     return [own, ...options];
   }, [options, currentPhoto]);
+  const displayOptions = useMemo(() => [...imageOptions, PLACEHOLDER_OPTION], [imageOptions]);
 
   const selectedRef = getSpineImageRef(book);
 
@@ -248,35 +268,38 @@ export function SpinePicker({ book, onBookUpdated, actions, busy = false }: Spin
           <View style={styles.status}>
             <ActivityIndicator size="small" color={colors.primary} />
           </View>
-        ) : displayOptions.length === 0 ? (
-          <View style={styles.status}>
-            <Ionicons name="images-outline" size={28} color={colors.textLight} />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {hasActions
-                ? 'No spines for this book yet. Scan or upload one to add it.'
-                : 'No spines are available for this book yet.'}
-            </Text>
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.row}
-          >
-            {displayOptions.map((option, index) => (
-              <SpinePickerItem
-                key={option.key}
-                option={option}
-                index={index}
-                bookTitle={book?.title ?? ''}
-                isSelected={option.image_url === selectedRef}
-                isSaving={savingKey === option.key}
-                disabled={isBusy}
-                onSelect={handleSelect}
-              />
-            ))}
-          </ScrollView>
-        )}
+        ) : book ? (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.row}
+            >
+              {displayOptions.map((option, index) => (
+                <SpinePickerItem
+                  key={option.key}
+                  option={option}
+                  index={index}
+                  book={book}
+                  isSelected={option.image_url === selectedRef}
+                  isSaving={savingKey === option.key}
+                  disabled={isBusy}
+                  onSelect={handleSelect}
+                />
+              ))}
+            </ScrollView>
+            {imageOptions.length === 0 && (
+              <View style={styles.emptyNote}>
+                <Ionicons name="images-outline" size={16} color={colors.textLight} />
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                  {hasActions
+                    ? 'No spine photos for this book yet. Scan or upload one to add it.'
+                    : 'No community spine photos for this book yet.'}
+                </Text>
+              </View>
+            )}
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -329,10 +352,18 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
+  emptyNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.md,
+    marginTop: -Spacing.xs,
+  },
   emptyText: {
+    flexShrink: 1,
     fontSize: Typography.sizes.sm,
     lineHeight: 18,
-    textAlign: 'center',
   },
   row: {
     // Bottom-aligned so the spines share a baseline, like books on a shelf.

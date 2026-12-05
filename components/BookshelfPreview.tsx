@@ -30,6 +30,7 @@ import {
   getShelfAvailableWidth,
   getShelfHeight,
   getShelfSpineSize,
+  isShelflessStyle,
   scaleSpineSize,
 } from '@/utils/shelfLayout';
 import { getSpineImageUrl } from '@/services/storage';
@@ -260,8 +261,9 @@ export function BookshelfPreview({ bookshelf, books, onPress, containerStyle, to
           </View>
 
           {/* Floating plank only for the open 'bottom' style; the full style
-              rests books on the frame border below them */}
-          {shelfStyle !== 'full' && (
+              rests books on the frame border below them, and the no-shelf
+              layouts have nothing under them at all */}
+          {shelfStyle !== 'full' && !isShelflessStyle(shelfStyle) && (
             <View style={styles.plank}>
               <LinearGradient
                 colors={[...shelfColors.plankGradient]}

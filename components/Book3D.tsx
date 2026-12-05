@@ -4,7 +4,8 @@
  * A tapped book lifted off the shelf as a 3D object. The book slides up out
  * of its slot, flies to the top of the screen while turning from its spine to
  * its front cover, and can then be spun around (drag), zoomed (pinch) and
- * flipped over (tap). `putBack` reverses the flight and slides it back into
+ * flipped over (tap). A drag leaves the book exactly where it was let go —
+ * it never springs back to a set pose. `putBack` reverses the flight and slides it back into
  * its slot.
  *
  * The book is a box built from six views (front, back, spine, fore-edge, top
@@ -41,7 +42,7 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SpineArt } from '@/components/BookSpine';
+import { SPINE_ART_MAX_HEIGHT, SpineArt } from '@/components/BookSpine';
 import {
   FIXED_GEOMETRY_MAX_FONT_SCALE,
   getSerifFontFamily,
@@ -57,12 +58,13 @@ const PERSPECTIVE = 1100;
 /** Resting pose: front cover turned slightly so the spine shows on the left */
 const REST_RX = 10;
 const REST_RY = 22;
-/** Resting pose when flipped over to the back cover */
-const BACK_RY = 180 - REST_RY;
 /** Spine facing the camera, as the book stands on the shelf */
 const SPINE_RY = 90;
 /** Tilt while sliding out of the slot, so the top page edge shows */
 const LIFT_RX = -14;
+
+/** Furthest the book slides out of its slot before flying, in points */
+const MAX_LIFT = 72;
 
 const LIFT_MS = 230;
 const FLY_MS = 620;
@@ -128,27 +130,6 @@ function rotate(v: Vec3, rxDeg: number, ryDeg: number): Vec3 {
   const y2 = v[1] * Math.cos(b) - z1 * Math.sin(b);
   const z2 = v[1] * Math.sin(b) + z1 * Math.cos(b);
   return [x1, y2, z2];
-}
-
-/** Nearest resting angle (front or back cover) to a free-spinning `ry` */
-function nearestRestRy(ry: number): number {
-  'worklet';
-  const base = Math.floor(ry / 360) * 360;
-  let best = base + REST_RY;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (let turn = -1; turn <= 1; turn++) {
-    const front = base + turn * 360 + REST_RY;
-    const back = base + turn * 360 + BACK_RY;
-    if (Math.abs(front - ry) < bestDistance) {
-      bestDistance = Math.abs(front - ry);
-      best = front;
-    }
-    if (Math.abs(back - ry) < bestDistance) {
-      bestDistance = Math.abs(back - ry);
-      best = back;
-    }
-  }
-  return best;
 }
 
 /** Spine-forward angle closest to `ry`, so putting back never over-spins */
@@ -239,8 +220,10 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
       ? clamp(shelfSpineThickness / shelfSpineHeight, 0.06, 0.3)
       : DEFAULT_THICKNESS_RATIO);
   // The spine face is drawn at shelf size and scaled up, so it is an exact,
-  // magnified copy of the spine the user tapped.
-  const spineArtScale = bookHeight / shelfSpineHeight;
+  // magnified copy of the spine the user tapped. Spines taller than a shelf
+  // (the no-shelf layout) draw their art at shelf size too, as they do there.
+  const spineArtHeight = Math.min(shelfSpineHeight, SPINE_ART_MAX_HEIGHT);
+  const spineArtScale = bookHeight / spineArtHeight;
   const box = bookHeight;
   const centerX = stage.x + stage.width / 2;
   const centerY = stage.y + stage.height / 2;
@@ -257,7 +240,12 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
       // book's centre, which perspective magnifies; undo that so the spine
       // lands exactly on the slot it came from.
       const magnification = PERSPECTIVE / (PERSPECTIVE - coverWidthNow / 2);
-      const lift = origin.flat ? Math.max(origin.height * 1.2, 24) : origin.height * 0.35;
+      // Capped so a book drawn near full-screen size (the no-shelf layout)
+      // slides out of its place rather than leaping off the top of the screen.
+      const lift = Math.min(
+        MAX_LIFT,
+        origin.flat ? Math.max(origin.height * 1.2, 24) : origin.height * 0.35
+      );
       return {
         x: origin.x + origin.width / 2 - centerX,
         y: origin.y + origin.height / 2 - centerY,
@@ -299,6 +287,8 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
   const dimOpacity = useSharedValue(1);
   const gestureStartRx = useSharedValue(0);
   const gestureStartRy = useSharedValue(0);
+  /** Where `ry` is headed: taps add half turns to it, drags overwrite it */
+  const ryTarget = useSharedValue(REST_RY);
   const gestureStartZoom = useSharedValue(1);
 
   const [isReady, setIsReady] = useState(false);
@@ -440,19 +430,14 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
       cancelAnimation(ry);
       gestureStartRx.value = rx.value;
       gestureStartRy.value = ry.value;
+      ryTarget.value = ry.value;
     })
     .onUpdate((event) => {
       ry.value = gestureStartRy.value + event.translationX * 0.55;
+      ryTarget.value = ry.value;
       rx.value = clamp(gestureStartRx.value - event.translationY * 0.35, -55, 55);
-    })
-    .onEnd((event) => {
-      // Let a flick carry the spin on, then settle on whichever cover is
-      // nearest to where it would come to rest.
-      const velocity = event.velocityX * 0.55;
-      const target = nearestRestRy(ry.value + velocity * 0.12);
-      ry.value = withSpring(target, { velocity, damping: 20, stiffness: 110, mass: 1 });
-      rx.value = withSpring(REST_RX, { damping: 18, stiffness: 140 });
     });
+  // No onEnd: the book stays at whatever angle the finger left it.
 
   const pinch = Gesture.Pinch()
     .enabled(isInteractive)
@@ -466,13 +451,16 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
       zoom.value = withSpring(1, { damping: 16, stiffness: 160 });
     });
 
-  // Tap flips the book over to the other cover
+  // Tap turns the book half a turn from wherever it is, keeping its tilt,
+  // so the other side shows at the same angle the user left this one.
   const tap = Gesture.Tap()
     .enabled(isInteractive)
     .onEnd((_event, success) => {
       if (!success) return;
-      ry.value = withSpring(nearestRestRy(ry.value + 180), { damping: 18, stiffness: 120 });
-      rx.value = withSpring(REST_RX, { damping: 18, stiffness: 140 });
+      // From the target, not the live angle, so a second tap mid-turn
+      // still lands exactly a full turn from where the first one started.
+      ryTarget.value += 180;
+      ry.value = withSpring(ryTarget.value, { damping: 18, stiffness: 120 });
     });
 
   const gesture = Gesture.Race(Gesture.Simultaneous(pan, pinch), tap);
@@ -562,15 +550,15 @@ export const Book3D = forwardRef<Book3DHandle, Book3DProps>(function Book3D(
           style={{
             position: 'absolute',
             width: thickness / spineArtScale,
-            height: shelfSpineHeight,
+            height: spineArtHeight,
             left: (thickness - thickness / spineArtScale) / 2,
-            top: (bookHeight - shelfSpineHeight) / 2,
+            top: (bookHeight - spineArtHeight) / 2,
             transform: [{ scale: spineArtScale }],
           }}
         >
           <SpineArt
             book={book}
-            height={shelfSpineHeight}
+            height={spineArtHeight}
             showLoading={false}
             onReady={markReady}
           />

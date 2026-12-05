@@ -79,6 +79,7 @@ function toBook(row: any): Book {
     stack_id: row.stack_id ?? null,
     stack_position: row.stack_position ?? 0,
     use_ai_spine: row.use_ai_spine ?? false,
+    use_placeholder_spine: row.use_placeholder_spine ?? false,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -257,6 +258,12 @@ class BooksService {
       // A newly scanned or uploaded photo is the spine the user now wants,
       // even if they had picked the AI spine before.
       else if (updates.image_url) itemUpdates.use_ai_spine = false;
+      if (updates.use_placeholder_spine !== undefined) {
+        itemUpdates.use_placeholder_spine = updates.use_placeholder_spine;
+      } else if (updates.image_url) {
+        // Likewise for a placeholder the user had picked before.
+        itemUpdates.use_placeholder_spine = false;
+      }
 
       // If we have global book updates, get the book_id and update the books table
       if (Object.keys(bookUpdates).length > 0) {
@@ -808,19 +815,24 @@ class BooksService {
   /**
    * Apply a spine picker choice to a user's bookshelf item.
    *
-   * The AI spine is a per-item preference (`use_ai_spine`); it never touches
-   * the book row, so the photo stays available to everyone else. Choosing a
-   * photo clears that preference.
+   * The AI spine and the cloth placeholder are per-item preferences
+   * (`use_ai_spine`, `use_placeholder_spine`); neither touches the book row,
+   * so the photo stays available to everyone else. Choosing a photo clears
+   * both preferences.
    */
   async selectSpine(itemId: string, option: SpineOption): Promise<ApiResponse<Book>> {
     if (option.kind === 'community' && option.community) {
       return this.setBookSpineFromCommunity(itemId, option.community);
     }
     try {
-      // Either the AI spine, or the photo the book row already carries.
+      // The AI spine, the placeholder, or the photo the book row already carries.
       const { data, error } = await supabase
         .from(TABLES.BOOKSHELF_ITEMS)
-        .update({ use_ai_spine: option.kind === 'ai', updated_at: new Date().toISOString() })
+        .update({
+          use_ai_spine: option.kind === 'ai',
+          use_placeholder_spine: option.kind === 'placeholder',
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', itemId)
         .select('id');
       if (error) throw error;
@@ -887,7 +899,11 @@ class BooksService {
         if (!bookError && updatedBooks && updatedBooks.length > 0) {
           const { error: flagError } = await supabase
             .from(TABLES.BOOKSHELF_ITEMS)
-            .update({ use_ai_spine: false, updated_at: new Date().toISOString() })
+            .update({
+              use_ai_spine: false,
+              use_placeholder_spine: false,
+              updated_at: new Date().toISOString(),
+            })
             .eq('id', itemId);
           if (flagError) throw flagError;
           return this.getBookById(itemId);
@@ -900,6 +916,7 @@ class BooksService {
         .update({
           book_id: option.id,
           use_ai_spine: false,
+          use_placeholder_spine: false,
           updated_at: new Date().toISOString(),
         })
         .eq('id', itemId)

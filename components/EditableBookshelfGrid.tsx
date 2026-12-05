@@ -14,7 +14,7 @@
  * - No gaps between adjacent book spines
  */
 
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   ScrollView,
@@ -23,7 +23,6 @@ import {
   Text,
   ActivityIndicator,
   useWindowDimensions,
-  Image as RNImage,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -41,7 +40,7 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSpineImageUrl } from '@/hooks/useSpineImageUrl';
-import { getSpineImageUrl } from '@/services/storage';
+import { useSpineImageDimensions } from '@/hooks/useSpineImageDimensions';
 import { getShelfColors, type ShelfColors } from '@/utils/shelfColors';
 import { getSpineCloth } from '@/utils/spineCloth';
 import {
@@ -115,11 +114,6 @@ export function EditableBookshelfGrid({
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [localBooks, setLocalBooks] = useState<Book[]>(books);
 
-  // Track natural image dimensions for each book: bookId -> { width, height }
-  const [imageDimensions, setImageDimensions] = useState<
-    Record<string, { width: number; height: number }>
-  >({});
-
   // Sync local state with prop changes (when not dragging)
   React.useEffect(() => {
     if (draggingIndex === null) {
@@ -127,55 +121,8 @@ export function EditableBookshelfGrid({
     }
   }, [books, draggingIndex]);
 
-  // Books already queued for measurement. Tracked in a ref because
-  // `imageDimensions` is captured stale here (it is deliberately not a
-  // dependency), so reading it cannot tell us what is already in flight.
-  const measureRequestedRef = React.useRef(new Set<string>());
-
-  // Measurements outlive the effect run that started them, so they are tied to
-  // the component's lifetime rather than cancelled per run: `localBooks` gets a
-  // new identity whenever the shelf's books are re-set, and cancelling there
-  // would drop every request still in flight while the `measureRequestedRef`
-  // guard stops those books from ever being asked again — leaving them at their
-  // fallback box, which crops the spine artwork to a shape it doesn't have.
-  const isMountedRef = React.useRef(true);
-
-  useEffect(() => {
-    // Re-armed on mount because React re-runs mount effects (StrictMode in
-    // development, and on fast refresh).
-    isMountedRef.current = true;
-
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  // Fetch natural image dimensions for all books with images
-  useEffect(() => {
-    localBooks.forEach((book) => {
-      const spineRef = getSpineImageRef(book);
-      if (spineRef && !measureRequestedRef.current.has(book.id)) {
-        measureRequestedRef.current.add(book.id);
-        getSpineImageUrl(spineRef).then((url) => {
-          if (!url || !isMountedRef.current) return;
-          RNImage.getSize(
-            url,
-            (w, h) => {
-              if (isMountedRef.current) {
-                setImageDimensions((prev) => ({
-                  ...prev,
-                  [book.id]: { width: w, height: h },
-                }));
-              }
-            },
-            () => {
-              // getSize failed — leave dimensions unknown, will use default width
-            }
-          );
-        });
-      }
-    });
-  }, [localBooks]);
+  // Natural spine image sizes, measured as the images resolve
+  const imageDimensions = useSpineImageDimensions(localBooks);
 
   // Calculate shelf height (fixed for all shelves)
   // Full style: subtract cabinet margins, frame padding, and the 1px cabinet border on each side

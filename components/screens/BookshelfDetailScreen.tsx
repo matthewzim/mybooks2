@@ -29,11 +29,58 @@ import { EditableBookshelfGrid } from '@/components/EditableBookshelfGrid';
 import { BookDetailModal } from '@/components/BookDetailModal';
 import { BookshelfEditModal } from '@/components/BookshelfEditModal';
 import { BrowseBooksModal } from '@/components/BrowseBooksModal';
+import { ShelflessBookList } from '@/components/ShelflessBookList';
 import { LoadingView, EmptyState } from '@/components/ui';
 import { Spacing, Typography, BorderRadius, getSerifFontFamily, serifItalicStyle } from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { Book, Bookshelf, ShelfStyle, UpdateBookshelfInput } from '@/types';
+import type { Book, Bookshelf, ShelfStyle, ShelflessStyle, UpdateBookshelfInput } from '@/types';
 import type { BookOrigin } from '@/utils/bookOrigin';
+import { isShelflessStyle } from '@/utils/shelfLayout';
+
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** "No Shelf" stands for both no-shelf layouts; the direction picks one */
+const LAYOUT_OPTIONS: { id: 'bottom' | 'full' | 'none'; label: string; icon: IoniconName }[] = [
+  { id: 'bottom', label: 'Bottom Line', icon: 'remove-outline' },
+  { id: 'full', label: 'Full Shelf', icon: 'square-outline' },
+  { id: 'none', label: 'No Shelf', icon: 'albums-outline' },
+];
+
+const DIRECTION_OPTIONS: { id: ShelflessStyle; label: string; icon: IoniconName }[] = [
+  { id: 'stack', label: 'Vertical', icon: 'swap-vertical' },
+  { id: 'row', label: 'Horizontal', icon: 'swap-horizontal' },
+];
+
+/** One option in the layout pickers shown in edit mode */
+function ToggleChip({
+  icon,
+  label,
+  isSelected,
+  onPress,
+}: {
+  icon: IoniconName;
+  label: string;
+  isSelected: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const tint = isSelected ? colors.textInverse : colors.textSecondary;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.shelfStyleOption,
+        { borderColor: colors.border },
+        isSelected && { backgroundColor: colors.primary },
+      ]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+    >
+      <Ionicons name={icon} size={14} color={tint} />
+      <Text style={[styles.shelfStyleOptionText, { color: tint }]}>{label}</Text>
+    </Pressable>
+  );
+}
 
 export default function BookshelfDetailScreen() {
   const { colors } = useTheme();
@@ -235,8 +282,17 @@ export default function BookshelfDetailScreen() {
     setIsEditMode((prev) => !prev);
   };
 
+  // The no-shelf direction last used, so "No Shelf" comes back the same way
+  const lastShelflessStyleRef = useRef<ShelflessStyle>('stack');
+  const currentShelfStyle = bookshelf?.shelf_style;
+  useEffect(() => {
+    if (isShelflessStyle(currentShelfStyle)) {
+      lastShelflessStyleRef.current = currentShelfStyle;
+    }
+  }, [currentShelfStyle]);
+
   /**
-   * Toggle shelf display style between 'bottom' and 'full'
+   * Switch the shelf layout: open shelf, cabinet, or one of the no-shelf ones
    */
   const handleToggleShelfStyle = useCallback(
     async (style: ShelfStyle) => {
@@ -313,6 +369,8 @@ export default function BookshelfDetailScreen() {
   }
 
   const isOwner = Boolean(user?.id && bookshelf.user_id === user.id);
+  const isEditing = isOwner ? isEditMode : false;
+  const isShelfless = isShelflessStyle(bookshelf.shelf_style);
 
   return (
     <>
@@ -394,56 +452,46 @@ export default function BookshelfDetailScreen() {
               <View style={[styles.editModeIndicator, { backgroundColor: colors.backgroundDark }]}>
                 <Ionicons name="information-circle" size={16} color={colors.primary} />
                 <Text style={[styles.editModeText, { color: colors.primary }]}>
-                  Drag to reorder. Long-press to stack flat. Drop stacked books on each other to pile.
+                  {isShelfless
+                    ? 'Drag to reorder. Tap the check to see your books without a shelf.'
+                    : 'Drag to reorder. Long-press to stack flat. Drop stacked books on each other to pile.'}
                 </Text>
               </View>
               <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
-                <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Shelf:</Text>
-                <Pressable
-                  onPress={() => handleToggleShelfStyle('bottom')}
-                  style={[
-                    styles.shelfStyleOption,
-                    { borderColor: colors.border },
-                    bookshelf.shelf_style === 'bottom' && { backgroundColor: colors.primary },
-                  ]}
-                >
-                  <Ionicons
-                    name="remove-outline"
-                    size={14}
-                    color={bookshelf.shelf_style === 'bottom' ? colors.textInverse : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.shelfStyleOptionText,
-                      { color: bookshelf.shelf_style === 'bottom' ? colors.textInverse : colors.textSecondary },
-                    ]}
-                  >
-                    Bottom Line
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => handleToggleShelfStyle('full')}
-                  style={[
-                    styles.shelfStyleOption,
-                    { borderColor: colors.border },
-                    bookshelf.shelf_style === 'full' && { backgroundColor: colors.primary },
-                  ]}
-                >
-                  <Ionicons
-                    name="square-outline"
-                    size={14}
-                    color={bookshelf.shelf_style === 'full' ? colors.textInverse : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.shelfStyleOptionText,
-                      { color: bookshelf.shelf_style === 'full' ? colors.textInverse : colors.textSecondary },
-                    ]}
-                  >
-                    Full Shelf
-                  </Text>
-                </Pressable>
+                <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Layout:</Text>
+                {LAYOUT_OPTIONS.map((option) => {
+                  const isSelected = option.id === 'none'
+                    ? isShelfless
+                    : bookshelf.shelf_style === option.id;
+                  return (
+                    <ToggleChip
+                      key={option.id}
+                      icon={option.icon}
+                      label={option.label}
+                      isSelected={isSelected}
+                      onPress={() =>
+                        handleToggleShelfStyle(
+                          option.id === 'none' ? lastShelflessStyleRef.current : option.id
+                        )
+                      }
+                    />
+                  );
+                })}
               </View>
+              {isShelfless && (
+                <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
+                  <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Direction:</Text>
+                  {DIRECTION_OPTIONS.map((option) => (
+                    <ToggleChip
+                      key={option.id}
+                      icon={option.icon}
+                      label={option.label}
+                      isSelected={bookshelf.shelf_style === option.id}
+                      onPress={() => handleToggleShelfStyle(option.id)}
+                    />
+                  ))}
+                </View>
+              )}
             </View>
           ) : (
             <>
@@ -456,21 +504,33 @@ export default function BookshelfDetailScreen() {
           )}
         </View>
 
-        {/* Books Grid */}
-        <EditableBookshelfGrid
-          books={books}
-          onBookPress={handleBookPress}
-          hiddenBookId={liftedBookId}
-          onAddBook={isOwner ? handleAddBook : undefined}
-          isLoading={booksLoading}
-          isEditing={isOwner ? isEditMode : false}
-          shelfStyle={bookshelf.shelf_style}
-          shelfColor={bookshelf.cover_color}
-          onReorderBooks={handleReorderBooks}
-          onToggleBookStack={handleToggleBookStack}
-          onStackBooks={handleStackBooks}
-          onUnstackBook={handleUnstackBook}
-        />
+        {/* Books. The no-shelf layouts have no drag targets, so reordering
+            (edit mode) uses the open shelf and returns to them when done. */}
+        {isShelfless && !isEditing ? (
+          <ShelflessBookList
+            books={books}
+            orientation={bookshelf.shelf_style as ShelflessStyle}
+            onBookPress={handleBookPress}
+            hiddenBookId={liftedBookId}
+            onAddBook={isOwner ? handleAddBook : undefined}
+            isLoading={booksLoading}
+          />
+        ) : (
+          <EditableBookshelfGrid
+            books={books}
+            onBookPress={handleBookPress}
+            hiddenBookId={liftedBookId}
+            onAddBook={isOwner ? handleAddBook : undefined}
+            isLoading={booksLoading}
+            isEditing={isEditing}
+            shelfStyle={isShelfless ? 'bottom' : bookshelf.shelf_style}
+            shelfColor={bookshelf.cover_color}
+            onReorderBooks={handleReorderBooks}
+            onToggleBookStack={handleToggleBookStack}
+            onStackBooks={handleStackBooks}
+            onUnstackBook={handleUnstackBook}
+          />
+        )}
 
         {/* Book Detail Modal */}
         <BookDetailModal
@@ -572,6 +632,7 @@ const styles = StyleSheet.create({
   },
   shelfStyleToggle: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,

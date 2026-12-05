@@ -21,7 +21,7 @@ import {
   getImageSpineSize,
   getPlaceholderSpineSize,
 } from '@/utils/placeholderSpine';
-import type { Book, ShelfStyle } from '@/types';
+import type { Book, ShelfStyle, ShelflessStyle } from '@/types';
 
 export interface SpineSize {
   width: number;
@@ -118,4 +118,46 @@ export function scaleSpineSize(size: SpineSize, scale: number): SpineSize {
     width: Math.max(1, Math.round(height * aspectRatio)),
     height,
   };
+}
+
+/** True for the layouts that draw books without any shelf */
+export function isShelflessStyle(style: ShelfStyle | null | undefined): style is ShelflessStyle {
+  return style === 'stack' || style === 'row';
+}
+
+/**
+ * Display box for one spine in a "no shelf" layout, upright (width is the
+ * spine's thickness, height its length; the stack layout lays it flat).
+ *
+ * `maxLength` is the longest a spine may be drawn — most of the screen. Image
+ * spines keep their aspect ratio and vary a little in length, deterministically
+ * per book, so the stack reads as real books rather than identical bars;
+ * placeholders take the same deterministic size the shelf gives them, scaled
+ * up to this length.
+ */
+export function getShelflessSpineSize(
+  book: Book,
+  dimensions: SpineImageDimensions | undefined,
+  maxLength: number
+): SpineSize {
+  const length = Math.max(1, Math.round(maxLength));
+
+  if (!dimensions) {
+    return getPlaceholderSpineSize(
+      book,
+      { min: Math.round(length * 0.1), max: Math.round(length * 0.15) },
+      { min: Math.round(length * 0.86), max: length }
+    );
+  }
+
+  // 0.8–0.95 on the shelf; stretched to 0.84–1 of the full length here.
+  const lengthFactor = getImageSpineHeightFactor(book) / 0.95;
+
+  return getImageSpineSize(
+    dimensions.width,
+    dimensions.height,
+    length * lengthFactor,
+    { min: Math.round(length * 0.05), max: Math.round(length * 0.32) },
+    { min: Math.round(length * 0.6), max: length }
+  );
 }

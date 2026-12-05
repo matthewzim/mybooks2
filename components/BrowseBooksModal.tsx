@@ -80,8 +80,7 @@ export function BrowseBooksModal({
   const [isSearching, setIsSearching] = useState(false);
   const [isAdding, setIsAdding] = useState<string | null>(null);
   const [isClosing, setIsClosing] = useState(false);
-  // Book just added with a placeholder spine — target for the community
-  // spine picker that we offer right after the add.
+  // Book just added — the spine picker opens on it straight after the add.
   const [spinePickerBook, setSpinePickerBook] = useState<Book | null>(null);
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -323,53 +322,10 @@ export function BrowseBooksModal({
 
       if (result.data) {
         onBookAdded();
-        const addedBook = result.data;
-        if (!addedBook.image_url) {
-          // The book landed on the shelf with a blank placeholder spine —
-          // tell the user, and offer the community spine picker when other
-          // users have already uploaded a spine photo for this book.
-          const spinesResult = await booksService.getAlternativeSpines(addedBook);
-          const hasCommunitySpines = (spinesResult.data || []).length > 0;
-
-          // An AI spine stands in for the placeholder when one exists.
-          const addedTitle = addedBook.ai_spine_url ? 'Added' : 'Added with Placeholder Spine';
-
-          if (hasCommunitySpines) {
-            Alert.alert(
-              addedTitle,
-              `"${book.title}" was added to your shelf, but it doesn't have a spine photo yet. Want to pick a spine image from the community?`,
-              [
-                { text: 'Not Now', style: 'cancel' },
-                { text: 'Choose Spine', onPress: () => setSpinePickerBook(addedBook) },
-              ]
-            );
-          } else {
-            Alert.alert(
-              addedTitle,
-              `"${book.title}" was added to your shelf. No community spine photos exist for it yet — you can scan or upload one from the book's edit screen.`
-            );
-          }
-        } else {
-          // The book landed with a real spine — either the record it
-          // references already carried one, or the add picked up a spine
-          // somebody had already uploaded for this title. Offer the picker so
-          // the user can swap it for a different one when others exist.
-          const spinesResult = await booksService.getAlternativeSpines(addedBook);
-          const otherSpines = spinesResult.data || [];
-
-          if (otherSpines.length > 0 || addedBook.ai_spine_url) {
-            Alert.alert(
-              'Added',
-              `"${book.title}" was added to your shelf with an existing spine photo. Want to choose a different spine?`,
-              [
-                { text: 'Keep This Spine', style: 'cancel' },
-                { text: 'Choose Another', onPress: () => setSpinePickerBook(addedBook) },
-              ]
-            );
-          } else {
-            Alert.alert('Added', `"${book.title}" has been added to your shelf.`);
-          }
-        }
+        // Straight into choosing its spine: the picker lists every community
+        // photo, the AI spine and the cloth placeholder, with the spine the
+        // book landed on already ticked, so "Done" keeps it as is.
+        setSpinePickerBook(result.data);
       } else if (result.error) {
         Alert.alert('Error', result.error.message);
       }
@@ -526,10 +482,11 @@ export function BrowseBooksModal({
         </KeyboardAvoidingView>
       </Animated.View>
 
-      {/* Spine picker offered right after a book is added */}
+      {/* Spine picker opened right after a book is added */}
       <SpinePickerModal
         visible={spinePickerBook !== null}
         book={spinePickerBook}
+        message="Added to your shelf. Pick the spine it should show."
         onBookUpdated={handleSpinePicked}
         onClose={() => setSpinePickerBook(null)}
       />
