@@ -24,7 +24,7 @@ import {
 } from './supabase';
 import { bookApi } from './bookApi';
 import { isSupabaseConfigured } from './supabase';
-import { storageService } from './storage';
+import { getCoverImageUrl, storageService } from './storage';
 import { normalizeAuthorName, normalizeBookTitle } from '@/utils/bookText';
 import type { Book, ApiResponse } from '@/types';
 
@@ -718,12 +718,19 @@ class IsbndbCoverService {
       }
 
       if (existingBookError) throw existingBookError;
+
+      // Another record of the same title/author (typically a second copy of
+      // this book on the same shelf) that already has a current-pipeline
+      // cover. `book` carries the current (possibly just corrected) text.
+      const sharedUrl = await this.findSharedCover(book);
+
       const { data: auth } = await supabase.auth.getSession();
       if (!existingBook || existingBook.uploaded_by_user_id !== auth.session?.user.id) {
         // Readers cannot persist covers on another uploader's global record.
-        // Avoid orphan uploads on every background prefetch. An explicit
-        // detail request may still display a provider image without caching it.
-        const url = existingUrl || (options?.bypassCooldown
+        // Avoid orphan uploads on every background prefetch. Show the cover a
+        // matching record already has; an explicit detail request may still
+        // display a provider image without caching it.
+        const url = existingUrl || sharedUrl || (options?.bypassCooldown
           ? await this.searchCoverUrl(book.title, book.author, options) : null);
         return { data: url, error: null };
       }
@@ -734,9 +741,16 @@ class IsbndbCoverService {
       //    records at one file) keeps storage lifecycles independent —
       //    account deletion removes a book's own cover file, which must not
       //    blank out other users' books.
-      const sharedUrl = await this.findSharedCover(book);
       if (sharedUrl) {
-        const base64 = await storageService.downloadImageAsBase64(sharedUrl);
+        // Covers are stored as bucket-relative paths, which can't be
+        // downloaded directly: resolve to a fetchable URL first. Without
+        // this every copy failed, so a duplicate copy of a book fell back to
+        // a fresh ISBNdb search and showed no cover whenever that search was
+        // rate-limited or missed.
+        const sharedDownloadUrl = await getCoverImageUrl(sharedUrl);
+        const base64 = sharedDownloadUrl
+          ? await storageService.downloadImageAsBase64(sharedDownloadUrl)
+          : null;
         if (base64 && isImageBase64(base64)) {
           const uploadResult = await storageService.uploadBookCoverBase64(
             base64,
@@ -758,7 +772,11 @@ class IsbndbCoverService {
             return { data: markedCoverUrl, error: null };
           }
         }
-        // Copying failed — fall through to a fresh ISBNdb fetch.
+        // Copying failed (e.g. a transient upload error). The matching
+        // record's cover is still the right image, so display it rather than
+        // spending ISBNdb requests on a search that could miss or be
+        // rate-limited; a later open retries the copy.
+        return { data: sharedUrl, error: null };
       }
 
       // 2. Search ISBNdb for a cover image URL. A background prefetch skips
@@ -902,8 +920,15 @@ class IsbndbCoverService {
     // background fetches every time it is opened. The remainder is picked up
     // on demand when the user opens a book, and on subsequent shelf opens as
     // the front of the queue fills in.
+    // Two copies of a book can share one record; fetch each record once
+    // (`onCached` updates every copy that carries the id).
+    const seen = new Set<string>();
     const uncached = books
-      .filter((b) => needsCoverUpgrade(b.cover_image_url))
+      .filter((b) => {
+        if (!needsCoverUpgrade(b.cover_image_url) || seen.has(b.book_id)) return false;
+        seen.add(b.book_id);
+        return true;
+      })
       .slice(0, PREFETCH_MAX_BOOKS);
     if (uncached.length === 0) return;
 
