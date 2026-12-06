@@ -141,7 +141,11 @@ export function BookDetailModal({
       setReview(book.review || '');
       setRating(book.rating || 0);
       setIsEditing(false);
-      setCoverImageUrl(book.cover_image_url || null);
+      // A stored cover is usually a bucket-relative path, which the image
+      // view can't load; only show it directly when it's already a URL. The
+      // effect below resolves paths.
+      const stored = book.cover_image_url;
+      setCoverImageUrl(stored && /^https?:\/\//.test(stored) ? stored : null);
     }
   }, [book]);
 
@@ -152,6 +156,8 @@ export function BookDetailModal({
     if (!visible || !book) return;
 
     let cancelled = false;
+    // A fetch cancelled by switching books never clears its own spinner.
+    setIsCoverLoading(false);
     // The key includes the stored URL so a background upgrade (which changes
     // cover_image_url) isn't masked by a stale cached resolution.
     const coverCacheKey = `${book.book_id}:${book.cover_image_url ?? ''}`;
