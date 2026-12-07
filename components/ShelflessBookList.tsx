@@ -57,6 +57,12 @@ interface ShelflessBookListProps {
   hiddenBookId?: string | null;
   onAddBook?: () => void;
   isLoading?: boolean;
+  /**
+   * Height of chrome overlaid on the top of the list. Books are sized and
+   * placed to clear it, and it never changes their size, so the header
+   * showing or hiding doesn't reflow the spines.
+   */
+  topInset?: number;
 }
 
 /**
@@ -100,6 +106,7 @@ export function ShelflessBookList({
   hiddenBookId = null,
   onAddBook,
   isLoading = false,
+  topInset = 0,
 }: ShelflessBookListProps) {
   const { colors } = useTheme();
   const isStack = orientation === 'stack';
@@ -116,7 +123,8 @@ export function ShelflessBookList({
   }, []);
 
   // A stack runs its spines across the width; a row stands them up the height.
-  const crossAxis = viewport ? (isStack ? viewport.width : viewport.height) : 0;
+  // A row's band sits in the height below the overlaid chrome.
+  const crossAxis = viewport ? (isStack ? viewport.width : viewport.height - topInset) : 0;
   const maxLength = Math.min(MAX_LENGTH, Math.round(crossAxis * LENGTH_FRACTION));
 
   const items = useMemo<ListItem[]>(() => {
@@ -133,13 +141,17 @@ export function ShelflessBookList({
   const renderItem = useCallback<ListRenderItem<ListItem>>(
     ({ item }) => {
       // A row stands every book on the same baseline, the bottom of a band
-      // `maxLength` tall centred in the screen, so the tallest just fills it.
+      // `maxLength` tall centred in the screen below the overlaid chrome, so
+      // the tallest just fills it.
       const cellStyle = isStack
         ? { width: viewport?.width ?? 0 }
         : {
             height: viewport?.height ?? 0,
             justifyContent: 'flex-end' as const,
-            paddingBottom: Math.max(0, Math.round(((viewport?.height ?? 0) - maxLength) / 2)),
+            paddingBottom: Math.max(
+              0,
+              Math.round(((viewport?.height ?? 0) - topInset - maxLength) / 2)
+            ),
           };
 
       if (item.kind === 'add') {
@@ -166,7 +178,7 @@ export function ShelflessBookList({
         </View>
       );
     },
-    [isStack, viewport, maxLength, onAddBook, hiddenBookId, onBookPress]
+    [isStack, viewport, topInset, maxLength, onAddBook, hiddenBookId, onBookPress]
   );
 
   if (isLoading) {
@@ -194,11 +206,23 @@ export function ShelflessBookList({
           keyExtractor={(item) => (item.kind === 'add' ? 'add-book' : item.book.id)}
           renderItem={renderItem}
           extraData={renderItem}
-          contentContainerStyle={isStack ? styles.stackContent : styles.rowContent}
+          // The inverted stack's bottom padding is the room above its top
+          // book, which keeps the top of a tall stack clear of the chrome.
+          contentContainerStyle={
+            isStack
+              ? [styles.stackContent, { paddingBottom: Spacing.xxl + topInset }]
+              : styles.rowContent
+          }
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={[styles.status, isStack ? null : { width: viewport.width }]}>
+            <View
+              style={[
+                styles.status,
+                { paddingTop: Spacing.xxl + topInset },
+                isStack ? null : { width: viewport.width },
+              ]}
+            >
               <Ionicons name="book-outline" size={32} color={colors.textLight} />
               <Text style={[styles.statusText, { color: colors.textSecondary }]}>No books yet</Text>
             </View>

@@ -67,6 +67,12 @@ interface EditableBookshelfGridProps {
   onToggleBookStack: (book: Book) => Promise<void>;
   onStackBooks?: (bookId: string, targetBookId: string) => Promise<boolean>;
   onUnstackBook?: (book: Book) => Promise<boolean>;
+  /**
+   * Rendered at the very top of the scroll content, above the first shelf.
+   * The bookshelf screen puts a spacer here that keeps the shelves clear of
+   * its overlaid header and collapses as the header hides.
+   */
+  topSpacer?: React.ReactNode;
 }
 
 // No offset — each stacked book sits flush on the previous one
@@ -105,6 +111,7 @@ export function EditableBookshelfGrid({
   onToggleBookStack,
   onStackBooks,
   onUnstackBook,
+  topSpacer,
 }: EditableBookshelfGridProps) {
   const { colors } = useTheme();
   const fullShelfBorderWidth = BookshelfDimensions.shelfThickness;
@@ -401,11 +408,14 @@ export function EditableBookshelfGrid({
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-          Loading books...
-        </Text>
+      <View style={styles.container}>
+        {topSpacer}
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Loading books...
+          </Text>
+        </View>
       </View>
     );
   }
@@ -567,6 +577,7 @@ export function EditableBookshelfGrid({
       showsVerticalScrollIndicator={false}
       scrollEnabled={!isEditing || draggingIndex === null}
     >
+      {topSpacer}
       {isCabinet ? (
         <View
           style={[

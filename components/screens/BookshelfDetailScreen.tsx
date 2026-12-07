@@ -9,6 +9,7 @@
  * - Edit mode for drag-and-drop reordering
  * - Rotate books to stack them flat
  * - Dynamic expansion as books are added
+ * - Tap the shelf to hide or show the header, like video player controls
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -18,7 +19,10 @@ import {
   StyleSheet,
   Alert,
   Pressable,
+  Platform,
+  type LayoutChangeEvent,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useLocalSearchParams, router, Stack, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,8 +35,16 @@ import { BookshelfEditModal } from '@/components/BookshelfEditModal';
 import { BrowseBooksModal } from '@/components/BrowseBooksModal';
 import { ShelflessBookList } from '@/components/ShelflessBookList';
 import { LoadingView, EmptyState } from '@/components/ui';
-import { Spacing, Typography, BorderRadius, getSerifFontFamily, serifItalicStyle } from '@/constants/theme';
+import {
+  Spacing,
+  Typography,
+  BorderRadius,
+  CHROME_MAX_FONT_SCALE,
+  getSerifFontFamily,
+  serifItalicStyle,
+} from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToggleableChrome } from '@/hooks/useToggleableChrome';
 import type { Book, Bookshelf, ShelfStyle, ShelflessStyle, UpdateBookshelfInput } from '@/types';
 import type { BookOrigin } from '@/utils/bookOrigin';
 import { isShelflessStyle } from '@/utils/shelfLayout';
@@ -82,6 +94,82 @@ function ToggleChip({
   );
 }
 
+/** Height of the navigation bar row, matching the platform's own header */
+const NAV_BAR_HEIGHT = Platform.select({ ios: 44, default: 56 });
+
+/** Round bordered icon button used in the navigation bar */
+function NavButton({
+  icon,
+  iconSize = 18,
+  onPress,
+  accessibilityLabel,
+  isActive = false,
+}: {
+  icon: IoniconName;
+  iconSize?: number;
+  onPress: () => void;
+  accessibilityLabel: string;
+  isActive?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.headerButton,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        isActive && { backgroundColor: colors.primary, borderColor: colors.primary },
+        pressed && { opacity: 0.8 },
+      ]}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+    >
+      <Ionicons name={icon} size={iconSize} color={isActive ? colors.textInverse : colors.text} />
+    </Pressable>
+  );
+}
+
+/**
+ * The screen's navigation bar: back on the left, the shelf's name centred,
+ * and any actions on the right. Drawn by the screen rather than the native
+ * stack header so it can fade away with the rest of the header.
+ */
+function NavBar({ title, right }: { title?: string; right?: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.navBar}>
+      <View style={styles.navSide}>
+        <NavButton icon="chevron-back" onPress={() => router.back()} accessibilityLabel="Go back" />
+      </View>
+      <Text
+        style={[styles.navTitle, { color: colors.text }]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+        accessibilityRole="header"
+      >
+        {title}
+      </Text>
+      <View style={[styles.navSide, styles.navSideRight]}>{right}</View>
+    </View>
+  );
+}
+
+/**
+ * Room at the top of the shelf for the overlaid header. It collapses as the
+ * header hides, so the shelves slide up into the space the header leaves.
+ */
+function HeaderSpacer({
+  height,
+  progress,
+}: {
+  height: SharedValue<number>;
+  progress: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => ({ height: height.value * progress.value }));
+  return <Animated.View style={style} />;
+}
+
 export default function BookshelfDetailScreen() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -99,6 +187,25 @@ export default function BookshelfDetailScreen() {
   const [isBookModalVisible, setIsBookModalVisible] = useState(false);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isBrowseModalVisible, setIsBrowseModalVisible] = useState(false);
+
+  // The header toggles on a tap of the shelf. It stays put in reorder mode,
+  // whose controls (and the button that ends it) live in the header.
+  const chrome = useToggleableChrome({ locked: isEditMode });
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const headerHeightValue = useSharedValue(0);
+  const handleHeaderLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { height } = event.nativeEvent.layout;
+      headerHeightValue.value = height;
+      setHeaderHeight((prev) => (prev === height ? prev : height));
+    },
+    [headerHeightValue]
+  );
+  // Fades and slides up out of view, clipped by the screen body
+  const headerAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: chrome.progress.value,
+    transform: [{ translateY: (chrome.progress.value - 1) * headerHeightValue.value }],
+  }));
 
   /**
    * Fetch bookshelf data
@@ -348,15 +455,28 @@ export default function BookshelfDetailScreen() {
     [unstackBook]
   );
 
+  // The screen draws its own header (see NavBar)
+  const screenOptions = <Stack.Screen options={{ headerShown: false }} />;
+
   // Loading state
   if (isLoading) {
-    return <LoadingView message="Loading bookshelf..." />;
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        {screenOptions}
+        <NavBar />
+        <View style={styles.container}>
+          <LoadingView message="Loading bookshelf..." colors={colors} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   // Error state
   if (!bookshelf) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        {screenOptions}
+        <NavBar />
         <EmptyState
           icon="alert-circle-outline"
           title="Bookshelf Not Found"
@@ -372,165 +492,141 @@ export default function BookshelfDetailScreen() {
   const isEditing = isOwner ? isEditMode : false;
   const isShelfless = isShelflessStyle(bookshelf.shelf_style);
 
+  const ownerActions = isOwner ? (
+    <View style={styles.headerButtons}>
+      <NavButton
+        icon={isEditMode ? 'checkmark' : 'swap-horizontal'}
+        onPress={toggleEditMode}
+        accessibilityLabel={isEditMode ? 'Finish reordering books' : 'Reorder books'}
+        isActive={isEditMode}
+      />
+      <NavButton icon="pencil" iconSize={16} onPress={handleEditBookshelf} accessibilityLabel="Edit bookshelf" />
+    </View>
+  ) : undefined;
+
   return (
     <>
-      {/* Dynamic header title */}
-      <Stack.Screen
-        options={{
-          title: bookshelf.name,
-          headerTitleAlign: 'center',
-          headerTitleStyle: {
-            fontFamily: getSerifFontFamily('medium'),
-            fontSize: 18,
-            color: colors.text,
-          },
-          headerLeft: () => (
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                styles.headerButton,
-                { backgroundColor: colors.card, borderColor: colors.border },
-                pressed && { opacity: 0.8 },
-              ]}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.text} />
-            </Pressable>
-          ),
-          headerRight: () =>
-            isOwner ? (
-              <View style={styles.headerButtons}>
-                <Pressable
-                  onPress={toggleEditMode}
-                  style={({ pressed }) => [
-                    styles.headerButton,
-                    { backgroundColor: colors.card, borderColor: colors.border },
-                    isEditMode && { backgroundColor: colors.primary, borderColor: colors.primary },
-                    pressed && { opacity: 0.8 },
-                  ]}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={isEditMode ? 'Finish reordering books' : 'Reorder books'}
-                >
-                  <Ionicons
-                    name={isEditMode ? 'checkmark' : 'swap-horizontal'}
-                    size={18}
-                    color={isEditMode ? colors.textInverse : colors.text}
-                  />
-                </Pressable>
-                <Pressable
-                  onPress={handleEditBookshelf}
-                  style={({ pressed }) => [
-                    styles.headerButton,
-                    { backgroundColor: colors.card, borderColor: colors.border },
-                    pressed && { opacity: 0.8 },
-                  ]}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit bookshelf"
-                >
-                  <Ionicons name="pencil" size={16} color={colors.text} />
-                </Pressable>
-              </View>
-            ) : undefined,
-        }}
-      />
+      {screenOptions}
 
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right', 'bottom']}>
-        {/* Bookshelf Stats */}
-        <View style={[styles.statsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.stat}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{books.length}</Text>
-          </View>
-          {!isEditMode && Boolean(bookshelf.description) && (
-            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-          )}
-          {isEditMode ? (
-            <View style={styles.editModeControls}>
-              <View style={[styles.editModeIndicator, { backgroundColor: colors.backgroundDark }]}>
-                <Ionicons name="information-circle" size={16} color={colors.primary} />
-                <Text style={[styles.editModeText, { color: colors.primary }]}>
-                  {isShelfless
-                    ? 'Drag to reorder. Tap the check to see your books without a shelf.'
-                    : 'Drag to reorder. Long-press to stack flat. Drop stacked books on each other to pile.'}
-                </Text>
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={styles.body}>
+          {/* The shelf. A tap that no book or button takes shows or hides
+              the header; a scroll cancels the tap. Not an accessibility
+              element: with a screen reader on, the header always stays. */}
+          <Pressable
+            style={styles.container}
+            onPress={chrome.toggle}
+            disabled={!chrome.canToggle}
+            accessible={false}
+          >
+            {/* Books. The no-shelf layouts have no drag targets, so
+                reordering (edit mode) uses the open shelf and returns to
+                them when done. */}
+            {isShelfless && !isEditing ? (
+              <ShelflessBookList
+                books={books}
+                orientation={bookshelf.shelf_style as ShelflessStyle}
+                onBookPress={handleBookPress}
+                hiddenBookId={liftedBookId}
+                onAddBook={isOwner ? handleAddBook : undefined}
+                isLoading={booksLoading}
+                topInset={headerHeight}
+              />
+            ) : (
+              <EditableBookshelfGrid
+                books={books}
+                onBookPress={handleBookPress}
+                hiddenBookId={liftedBookId}
+                onAddBook={isOwner ? handleAddBook : undefined}
+                isLoading={booksLoading}
+                isEditing={isEditing}
+                shelfStyle={isShelfless ? 'bottom' : bookshelf.shelf_style}
+                shelfColor={bookshelf.cover_color}
+                onReorderBooks={handleReorderBooks}
+                onToggleBookStack={handleToggleBookStack}
+                onStackBooks={handleStackBooks}
+                onUnstackBook={handleUnstackBook}
+                topSpacer={<HeaderSpacer height={headerHeightValue} progress={chrome.progress} />}
+              />
+            )}
+          </Pressable>
+
+          {/* Header, laid over the top of the shelf. Out of the way of
+              touches and screen readers while hidden. */}
+          <Animated.View
+            onLayout={handleHeaderLayout}
+            style={[styles.header, { backgroundColor: colors.background }, headerAnimatedStyle]}
+            pointerEvents={chrome.isVisible ? 'box-none' : 'none'}
+            aria-hidden={!chrome.isVisible}
+          >
+            <NavBar title={bookshelf.name} right={ownerActions} />
+
+            {/* Bookshelf Stats */}
+            <View style={[styles.statsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.stat}>
+                <Text style={[styles.statValue, { color: colors.primary }]}>{books.length}</Text>
               </View>
-              <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
-                <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Layout:</Text>
-                {LAYOUT_OPTIONS.map((option) => {
-                  const isSelected = option.id === 'none'
-                    ? isShelfless
-                    : bookshelf.shelf_style === option.id;
-                  return (
-                    <ToggleChip
-                      key={option.id}
-                      icon={option.icon}
-                      label={option.label}
-                      isSelected={isSelected}
-                      onPress={() =>
-                        handleToggleShelfStyle(
-                          option.id === 'none' ? lastShelflessStyleRef.current : option.id
-                        )
-                      }
-                    />
-                  );
-                })}
-              </View>
-              {isShelfless && (
-                <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
-                  <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Direction:</Text>
-                  {DIRECTION_OPTIONS.map((option) => (
-                    <ToggleChip
-                      key={option.id}
-                      icon={option.icon}
-                      label={option.label}
-                      isSelected={bookshelf.shelf_style === option.id}
-                      onPress={() => handleToggleShelfStyle(option.id)}
-                    />
-                  ))}
+              {!isEditMode && Boolean(bookshelf.description) && (
+                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+              )}
+              {isEditMode ? (
+                <View style={styles.editModeControls}>
+                  <View style={[styles.editModeIndicator, { backgroundColor: colors.backgroundDark }]}>
+                    <Ionicons name="information-circle" size={16} color={colors.primary} />
+                    <Text style={[styles.editModeText, { color: colors.primary }]}>
+                      {isShelfless
+                        ? 'Drag to reorder. Tap the check to see your books without a shelf.'
+                        : 'Drag to reorder. Long-press to stack flat. Drop stacked books on each other to pile.'}
+                    </Text>
+                  </View>
+                  <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
+                    <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Layout:</Text>
+                    {LAYOUT_OPTIONS.map((option) => {
+                      const isSelected = option.id === 'none'
+                        ? isShelfless
+                        : bookshelf.shelf_style === option.id;
+                      return (
+                        <ToggleChip
+                          key={option.id}
+                          icon={option.icon}
+                          label={option.label}
+                          isSelected={isSelected}
+                          onPress={() =>
+                            handleToggleShelfStyle(
+                              option.id === 'none' ? lastShelflessStyleRef.current : option.id
+                            )
+                          }
+                        />
+                      );
+                    })}
+                  </View>
+                  {isShelfless && (
+                    <View style={[styles.shelfStyleToggle, { backgroundColor: colors.backgroundDark }]}>
+                      <Text style={[styles.shelfStyleLabel, { color: colors.textSecondary }]}>Direction:</Text>
+                      {DIRECTION_OPTIONS.map((option) => (
+                        <ToggleChip
+                          key={option.id}
+                          icon={option.icon}
+                          label={option.label}
+                          isSelected={bookshelf.shelf_style === option.id}
+                          onPress={() => handleToggleShelfStyle(option.id)}
+                        />
+                      ))}
+                    </View>
+                  )}
                 </View>
+              ) : (
+                <>
+                  {bookshelf.description && (
+                    <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
+                      {bookshelf.description}
+                    </Text>
+                  )}
+                </>
               )}
             </View>
-          ) : (
-            <>
-              {bookshelf.description && (
-                <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
-                  {bookshelf.description}
-                </Text>
-              )}
-            </>
-          )}
+          </Animated.View>
         </View>
-
-        {/* Books. The no-shelf layouts have no drag targets, so reordering
-            (edit mode) uses the open shelf and returns to them when done. */}
-        {isShelfless && !isEditing ? (
-          <ShelflessBookList
-            books={books}
-            orientation={bookshelf.shelf_style as ShelflessStyle}
-            onBookPress={handleBookPress}
-            hiddenBookId={liftedBookId}
-            onAddBook={isOwner ? handleAddBook : undefined}
-            isLoading={booksLoading}
-          />
-        ) : (
-          <EditableBookshelfGrid
-            books={books}
-            onBookPress={handleBookPress}
-            hiddenBookId={liftedBookId}
-            onAddBook={isOwner ? handleAddBook : undefined}
-            isLoading={booksLoading}
-            isEditing={isEditing}
-            shelfStyle={isShelfless ? 'bottom' : bookshelf.shelf_style}
-            shelfColor={bookshelf.cover_color}
-            onReorderBooks={handleReorderBooks}
-            onToggleBookStack={handleToggleBookStack}
-            onStackBooks={handleStackBooks}
-            onUnstackBook={handleUnstackBook}
-          />
-        )}
 
         {/* Book Detail Modal */}
         <BookDetailModal
@@ -568,6 +664,39 @@ export default function BookshelfDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  body: {
+    flex: 1,
+    // Clips the header as it slides up out of view
+    overflow: 'hidden',
+  },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  navBar: {
+    height: NAV_BAR_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+  },
+  navSide: {
+    // Equal sides keep the title centred whatever buttons each side holds
+    width: 34 * 2 + Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  navSideRight: {
+    justifyContent: 'flex-end',
+  },
+  navTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontFamily: getSerifFontFamily('medium'),
+    marginHorizontal: Spacing.xs,
   },
   headerButtons: {
     flexDirection: 'row',
