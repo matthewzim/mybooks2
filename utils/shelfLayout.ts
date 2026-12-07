@@ -126,14 +126,21 @@ export function isShelflessStyle(style: ShelfStyle | null | undefined): style is
 }
 
 /**
+ * Shelf height the no-shelf layouts size their spines against before scaling
+ * up: the tallest shelf there is, which is the shelf every phone gets.
+ */
+const SHELFLESS_REFERENCE_SHELF_HEIGHT = BookSpineConstants.maxHeight;
+
+/**
  * Display box for one spine in a "no shelf" layout, upright (width is the
  * spine's thickness, height its length; the stack layout lays it flat).
  *
- * `maxLength` is the longest a spine may be drawn — most of the screen. Image
- * spines keep their aspect ratio and vary a little in length, deterministically
- * per book, so the stack reads as real books rather than identical bars;
- * placeholders take the same deterministic size the shelf gives them, scaled
- * up to this length.
+ * `maxLength` is the longest a spine may be drawn — most of the screen. Each
+ * book takes exactly the size it has on the shelf, scaled up by one factor so
+ * the shelf's tallest book reaches `maxLength`. The books therefore keep the
+ * same heights and thicknesses relative to one another as on the shelf — a
+ * thick book stays thick, a short one stays short — and image spines keep
+ * their aspect ratio, so the artwork is never cropped.
  */
 export function getShelflessSpineSize(
   book: Book,
@@ -141,23 +148,7 @@ export function getShelflessSpineSize(
   maxLength: number
 ): SpineSize {
   const length = Math.max(1, Math.round(maxLength));
+  const shelfSize = getShelfSpineSize(book, dimensions, SHELFLESS_REFERENCE_SHELF_HEIGHT);
 
-  if (!dimensions) {
-    return getPlaceholderSpineSize(
-      book,
-      { min: Math.round(length * 0.1), max: Math.round(length * 0.15) },
-      { min: Math.round(length * 0.86), max: length }
-    );
-  }
-
-  // 0.8–0.95 on the shelf; stretched to 0.84–1 of the full length here.
-  const lengthFactor = getImageSpineHeightFactor(book) / 0.95;
-
-  return getImageSpineSize(
-    dimensions.width,
-    dimensions.height,
-    length * lengthFactor,
-    { min: Math.round(length * 0.05), max: Math.round(length * 0.32) },
-    { min: Math.round(length * 0.6), max: length }
-  );
+  return scaleSpineSize(shelfSize, length / SHELFLESS_REFERENCE_SHELF_HEIGHT);
 }

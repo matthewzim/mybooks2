@@ -4,12 +4,16 @@
  * The "no shelf" bookshelf layouts: books drawn large, with no shelf around
  * them, in one scrolling line.
  *
- * - 'stack': spines laid flat, one above the other, centred, scrolled up and
- *   down — like reading the spines of a stack of books on a table.
- * - 'row': spines standing upright side by side, centred, scrolled left and
- *   right.
+ * - 'stack': spines laid flat, one on top of the other, centred, scrolled up
+ *   and down — like reading the spines of a stack of books on a table. The
+ *   stack is built from the bottom of the screen up: the first book lies at
+ *   the bottom and each later one on top of it.
+ * - 'row': spines standing upright side by side on a shared baseline,
+ *   scrolled left and right — like books on a shelf without the shelf.
  *
- * Each spine takes up most of the screen. Tapping one measures where it sits
+ * Books touch, as they do on a shelf, and each keeps its shelf size (scaled
+ * up so the tallest takes most of the screen), so thick, thin, tall and short
+ * books read as such. Tapping one measures where it sits
  * and hands that to the 3D book viewer, exactly as the shelf does, so the
  * book lifts out of its place and is put back into it; the same add button
  * opens the same add-book flow.
@@ -40,8 +44,6 @@ import type { Book, ShelflessStyle } from '@/types';
 const LENGTH_FRACTION = 0.88;
 /** Keeps spines reasonable on a tablet or a landscape window */
 const MAX_LENGTH = 640;
-/** Space between neighbouring spines */
-const SPINE_GAP = 6;
 /** Thickness of the add-book slot at the end of the line */
 const ADD_SLOT_THICKNESS = 64;
 
@@ -130,9 +132,15 @@ export function ShelflessBookList({
 
   const renderItem = useCallback<ListRenderItem<ListItem>>(
     ({ item }) => {
+      // A row stands every book on the same baseline, the bottom of a band
+      // `maxLength` tall centred in the screen, so the tallest just fills it.
       const cellStyle = isStack
         ? { width: viewport?.width ?? 0 }
-        : { height: viewport?.height ?? 0 };
+        : {
+            height: viewport?.height ?? 0,
+            justifyContent: 'flex-end' as const,
+            paddingBottom: Math.max(0, Math.round(((viewport?.height ?? 0) - maxLength) / 2)),
+          };
 
       if (item.kind === 'add') {
         return (
@@ -178,10 +186,14 @@ export function ShelflessBookList({
           key={orientation}
           data={items}
           horizontal={!isStack}
+          // The stack grows upward from the bottom of the screen: the first
+          // book lies at the bottom and the add slot sits on top. (Not when
+          // the list is empty, where an inverted list would turn the empty
+          // message upside down.)
+          inverted={isStack && items.length > 0}
           keyExtractor={(item) => (item.kind === 'add' ? 'add-book' : item.book.id)}
           renderItem={renderItem}
           extraData={renderItem}
-          ItemSeparatorComponent={isStack ? StackSeparator : RowSeparator}
           contentContainerStyle={isStack ? styles.stackContent : styles.rowContent}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
@@ -199,14 +211,6 @@ export function ShelflessBookList({
   );
 }
 
-function StackSeparator() {
-  return <View style={{ height: SPINE_GAP }} />;
-}
-
-function RowSeparator() {
-  return <View style={{ width: SPINE_GAP }} />;
-}
-
 interface LargeSpineProps {
   book: Book;
   /** Upright size: width is the spine's thickness, height its length */
@@ -222,12 +226,16 @@ const LargeSpine = React.memo(function LargeSpine({ book, size, flat, hidden, on
   const displayTitle = book.title?.trim() || 'Untitled';
   const displayAuthor = book.author?.trim() || 'Unknown Author';
 
-  // The upright spine; laid flat it is turned a quarter turn so its title
-  // reads left to right. A spine photo's title runs top to bottom, so it
-  // turns anticlockwise (top to the left, the way a stacked book lies on the
-  // shelf and the way the 3D viewer turns a `flat` origin). The cloth
-  // placeholder's title runs bottom to top, so it turns clockwise instead.
-  const turn = getSpineImageRef(book) ? '-90deg' : '90deg';
+  // A spine photo's title runs top to bottom, like a printed book's. Laid
+  // flat it turns anticlockwise so the title reads left to right (top to the
+  // left, the way a stacked book lies on the shelf and the way the 3D viewer
+  // turns a `flat` origin); upright it stands as drawn.
+  //
+  // The cloth placeholder's title runs bottom to top, so it is turned half a
+  // turn further each way: clockwise when laid flat, and upside down when
+  // upright, so its title reads top to bottom like the photos beside it.
+  const hasPhoto = Boolean(getSpineImageRef(book));
+  const turn = flat ? (hasPhoto ? '-90deg' : '90deg') : hasPhoto ? null : '180deg';
   const art = (
     <View
       style={[
@@ -236,8 +244,8 @@ const LargeSpine = React.memo(function LargeSpine({ book, size, flat, hidden, on
         flat && {
           left: (size.height - size.width) / 2,
           top: (size.width - size.height) / 2,
-          transform: [{ rotate: turn }],
         },
+        turn && { transform: [{ rotate: turn }] },
       ]}
     >
       <SpineArtBox book={book} width={size.width} height={size.height} />
@@ -299,8 +307,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stackContent: {
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.xxl * 2,
+    // The stack list is inverted, so its top padding is the gap under the
+    // bottom book and its bottom padding the room above the top of the stack.
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xxl,
   },
   rowContent: {
     paddingHorizontal: Spacing.lg,
