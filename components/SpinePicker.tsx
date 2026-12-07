@@ -23,6 +23,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { SpineArt } from '@/components/BookSpine';
 import { booksService } from '@/services/books';
+import { moderationService, REPORT_REASONS } from '@/services/moderation';
+import { useAuth } from '@/contexts/AuthContext';
 import { useSpineImageUrl } from '@/hooks/useSpineImageUrl';
 import { BorderRadius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -69,6 +71,7 @@ function SpinePickerItem({
   isSaving,
   disabled,
   onSelect,
+  onReport,
 }: {
   option: SpineOption;
   index: number;
@@ -77,6 +80,8 @@ function SpinePickerItem({
   isSaving: boolean;
   disabled: boolean;
   onSelect: (option: SpineOption) => void;
+  /** Set only for another user's photo: opens the report / block menu. */
+  onReport?: (option: SpineOption) => void;
 }) {
   const { colors } = useTheme();
   const resolvedImageUrl = useSpineImageUrl(option.image_url);
@@ -98,10 +103,20 @@ function SpinePickerItem({
   return (
     <Pressable
       onPress={() => onSelect(option)}
+      onLongPress={onReport ? () => onReport(option) : undefined}
       disabled={disabled}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={isPlaceholder ? 'Placeholder spine' : `Spine option ${index + 1}`}
+      accessibilityHint={onReport ? 'Long press to report this photo or block its uploader' : undefined}
+      accessibilityActions={onReport ? [{ name: 'longpress', label: 'Report or block' }] : undefined}
+      onAccessibilityAction={
+        onReport
+          ? (event) => {
+              if (event.nativeEvent.actionName === 'longpress') onReport(option);
+            }
+          : undefined
+      }
       accessibilityState={{ selected: isSelected, disabled, busy: isSaving }}
       style={({ pressed }) => [
         styles.item,
@@ -150,6 +165,8 @@ function SpinePickerItem({
 
 export function SpinePicker({ book, onBookUpdated, actions, busy = false }: SpinePickerProps) {
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const currentUserId = user?.id;
   const [options, setOptions] = useState<SpineOption[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -227,6 +244,61 @@ export function SpinePicker({ book, onBookUpdated, actions, busy = false }: Spin
     [onBookUpdated]
   );
 
+  /**
+   * Report / block for another user's spine photo (App Review Guideline 1.2).
+   * Blocking drops every photo from that uploader from this picker at once.
+   */
+  const handleReport = useCallback(
+    (option: SpineOption) => {
+      const uploaderId = option.community?.uploaded_by_user_id;
+      if (!uploaderId) return;
+      const details = `book:${option.community?.id ?? ''} image:${option.image_url ?? ''}`;
+
+      const report = () =>
+        Alert.alert('Report Photo', 'Why are you reporting this spine photo?', [
+          ...REPORT_REASONS.map((reason) => ({
+            text: reason,
+            onPress: async () => {
+              const result = await moderationService.reportUser(uploaderId, reason, undefined, details);
+              Alert.alert(
+                result.error ? 'Report Failed' : 'Report Submitted',
+                result.error
+                  ? result.error.message
+                  : 'Thank you. We review reports within 24 hours and remove content that violates our guidelines.'
+              );
+            },
+          })),
+          { text: 'Cancel', style: 'cancel' as const },
+        ]);
+
+      const block = () =>
+        Alert.alert('Block Uploader', 'You will no longer see photos or shelves from this user.', [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Block',
+            style: 'destructive',
+            onPress: async () => {
+              const result = await moderationService.blockUser(uploaderId);
+              if (result.error) {
+                Alert.alert('Block Failed', result.error.message);
+                return;
+              }
+              setOptions((prev) =>
+                prev.filter((o) => o.community?.uploaded_by_user_id !== uploaderId)
+              );
+            },
+          },
+        ]);
+
+      Alert.alert('Spine Photo', 'Shared by another reader', [
+        { text: 'Report Photo', onPress: report },
+        { text: 'Block Uploader', style: 'destructive', onPress: block },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    },
+    []
+  );
+
   const isBusy = busy || savingKey !== null;
   const hasActions = !!actions && actions.length > 0;
 
@@ -285,9 +357,24 @@ export function SpinePicker({ book, onBookUpdated, actions, busy = false }: Spin
                   isSaving={savingKey === option.key}
                   disabled={isBusy}
                   onSelect={handleSelect}
+                  onReport={
+                    option.community?.uploaded_by_user_id &&
+                    option.community.uploaded_by_user_id !== currentUserId
+                      ? handleReport
+                      : undefined
+                  }
                 />
               ))}
             </ScrollView>
+            {imageOptions.some(
+              (o) =>
+                o.community?.uploaded_by_user_id &&
+                o.community.uploaded_by_user_id !== currentUserId
+            ) && (
+              <Text style={[styles.reportHint, { color: colors.textLight }]}>
+                Long-press a photo to report it or block its uploader.
+              </Text>
+            )}
             {imageOptions.length === 0 && (
               <View style={styles.emptyNote}>
                 <Ionicons name="images-outline" size={16} color={colors.textLight} />
@@ -359,6 +446,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.md,
     marginTop: -Spacing.xs,
+  },
+  reportHint: {
+    fontSize: Typography.sizes.xs,
+    textAlign: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.sm,
   },
   emptyText: {
     flexShrink: 1,

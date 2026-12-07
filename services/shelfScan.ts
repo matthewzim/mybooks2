@@ -17,6 +17,7 @@
  */
 
 import { bookApi } from './bookApi';
+import { ensureOcrConsent } from '@/utils/ocrConsent';
 import { isSupabaseConfigured } from './supabase';
 import * as ImageManipulator from 'expo-image-manipulator';
 import {
@@ -240,6 +241,17 @@ class ShelfScanService {
       return {
         data: null,
         error: { message: 'Text recognition is not configured on this build.' },
+      };
+    }
+
+    // Explicit permission before the photo leaves for a third-party ML
+    // service (App Review Guideline 5.1.2(i)).
+    if (!(await ensureOcrConsent())) {
+      return {
+        data: null,
+        error: {
+          message: 'Text recognition was not used. You can still add books by typing their titles.',
+        },
       };
     }
 

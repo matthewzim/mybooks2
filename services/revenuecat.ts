@@ -69,13 +69,15 @@ export const FREE_TIER_LIMITS = {
 };
 
 /**
- * Premium features unlocked by the "Virtual Library Pro" entitlement.
+ * Premium benefits shown on the "You're a Premium Member" screen.
  */
+// Keep this list to features the app actually gates on the entitlement:
+// advertising a benefit that doesn't exist (e.g. "No ads" in an app that has
+// no ads) is grounds for rejection under App Review Guidelines 2.3.1 / 3.1.2.
 export const PREMIUM_FEATURES = [
   'Unlimited bookshelves',
   'Home Screen Widget',
-  'Priority book scanning',
-  'No ads',
+  'Support an independent developer',
 ];
 
 // ============================================

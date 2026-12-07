@@ -1,177 +1,252 @@
 # Terms of Use — TinyShelves
 
-**Effective date:** July 6, 2026
+**Effective date:** December 7, 2026
 **Developer:** Matthew Zimmerman ("we," "us," or "the developer")
 **Contact:** matthew.zimmerman7@gmail.com
 
-These Terms of Use ("Terms") are an agreement between you and the developer
-of the TinyShelves iOS app ("the App"). By downloading or using the
-App, you agree to these Terms. If you do not agree, do not use the App.
-These Terms are an agreement between you and the developer only — not with
-Apple Inc. ("Apple").
+These Terms of Use ("Terms") are a licence agreement between you and the
+developer of the TinyShelves app and widget ("the App"). By downloading,
+opening, or using the App you agree to these Terms and acknowledge our
+[Privacy Policy](https://matthewzim.github.io/virtual-library-legal/privacy-policy).
+If you do not agree, do not use the App.
 
-## 1. License to Use the App
+**These Terms are between you and the developer only, not Apple Inc.
+("Apple").** Section 13 sets out terms Apple requires.
 
-We grant you a personal, non-exclusive, non-transferable, revocable license
+## 1. Who can use the App
+
+You must be at least 13 years old (or the minimum age for digital consent
+where you live, if higher) to use the App. If you are under 18, you must
+have your parent or guardian's permission.
+
+## 2. Licence to use the App
+
+We grant you a personal, non-exclusive, non-transferable, revocable licence
 to use the App on Apple-branded devices that you own or control, as
-permitted by the App Store Terms of Service. You may not copy, modify,
-distribute, sell, lease, reverse-engineer, or attempt to extract the source
-code of the App except as permitted by law.
+permitted by the Usage Rules in the Apple Media Services Terms and
+Conditions. You may not copy, modify, distribute, sell, lease, or
+reverse-engineer the App, or attempt to extract its source code, except
+where the law allows it despite this restriction.
 
-## 2. Accounts
+## 3. Your account
 
-Accounts are anonymous and tied to a randomly generated identifier created
-on first launch. You are responsible for activity that occurs under your
-account. Deleting the App without using the in-app Account Deletion feature
-may leave your account unrecoverable.
+Your account is anonymous and tied to a random identifier stored on your
+device. You are responsible for what happens in your account. Because there
+is no email or password, we cannot recover a library if you delete the App
+or lose your device; restoring an App Store purchase restores your
+subscription only.
 
-## 3. User Content and Intellectual Property
+## 4. Community content
 
-The App lets you upload images — primarily photographs of book spines and
-covers — and text such as shelf names, reviews, and a public username
-(together, "User Content"). Shelves you mark public, including their images
-and your username, are visible to other users in the community section.
+The App lets you add content — shelf names, a display name and public
+username, ratings, reviews, and photos of book spines and covers ("User
+Content"). Shelves you mark public, and the photos you save as book spines,
+are visible to other users, as described in the Privacy Policy.
 
-**(a) Your representation of ownership.** By uploading User Content, you
-represent and warrant that you own the content or have all rights,
-licenses, and permissions necessary to upload it and to grant the license
-in Section 3(b). For photographs of book spines and covers, this means you
-took the photograph yourself (or otherwise hold rights to it) of a book in
-your possession. You may not upload images scraped or copied from
-publishers, retailers, other websites, or other users, or any content that
-infringes the intellectual property rights of any person.
+**(a) Zero tolerance for objectionable content and abusive users.** You may
+not post User Content, or behave in a way, that is:
 
-**(b) License you grant us.** You retain ownership of your User Content. So
-that the App can function, you grant the developer a non-exclusive,
-worldwide, royalty-free license to host, store, reproduce, and display your
-User Content within the App and its community features, and to allow other
-users to view public shelves and add community book spines you have shared
-to their own virtual shelves. This license ends when you delete the content
-or your account, except to the extent the content has been shared to other
-users' shelves through the community feature or is retained in routine
-backups for a limited period.
+- sexually explicit, violent, hateful, discriminatory, or harassing;
+- defamatory, threatening, or an invasion of someone's privacy (including
+  photos of people or personal documents);
+- infringing someone else's copyright, trademark, or other rights;
+- spam, advertising, deceptive, or illegal; or
+- otherwise objectionable, as we reasonably decide.
 
-**(c) Objectionable content and enforcement.** You may not upload content
-that is infringing, unlawful, obscene, hateful, harassing, deceptive, or
-otherwise objectionable. There is no tolerance for objectionable content or
-abusive behavior. We may remove any content and suspend or permanently
-terminate any account at our sole discretion, without notice, including for
-repeat infringement or repeated violation of these Terms. The App provides
-tools to report content and to block users; we review reports and act on
-objectionable content within 24 hours of a report.
+There is **no tolerance** for objectionable content or abusive users. We
+may remove any content and suspend or permanently ban any account that
+breaks these rules, without notice.
 
-**(d) Copyright complaints (notice and takedown).** If you believe content
-in the App infringes your copyright, email
-**matthew.zimmerman7@gmail.com** with (i) identification of the copyrighted
-work, (ii) identification of the material claimed to be infringing
-(a screenshot or the public username and shelf where it appears),
-(iii) your contact information, (iv) a statement that you have a good-faith
-belief the use is not authorized by the copyright owner, its agent, or the
-law, and (v) a statement, under penalty of perjury, that the information in
-your notice is accurate and that you are the copyright owner or authorized
-to act on the owner's behalf. We will remove infringing material promptly
-and terminate the accounts of repeat infringers.
+**(b) Reporting and blocking.** You can report a user's shelves or profile
+from their profile page (the ••• menu), and report a community spine photo
+by long-pressing it in the spine picker. You can also block a user, which
+hides their shelves, profile, and photos from you. We review reports and
+act on objectionable content **within 24 hours**, by removing the content
+and, where appropriate, banning the user who posted it. You can also report
+content by email at the address above.
 
-**(e) Indemnity for User Content.** You agree to indemnify and hold the
-developer harmless from claims, damages, and expenses (including reasonable
-attorneys' fees) arising from User Content you upload in breach of this
-Section 3.
+**(c) Your photos must be your own.** By uploading a photo, you confirm that
+you took it yourself (or otherwise have the right to share it) of a book in
+your possession, and that it does not show people or personal information.
+Do not upload images copied from publishers, retailers, websites, or other
+users.
 
-## 4. Book Metadata
+**(d) Licence you give us.** You keep ownership of your User Content. You
+give the developer a worldwide, non-exclusive, royalty-free licence to host,
+store, copy, resize, and display your User Content in the App and its
+community features, and to let other users view your public shelves and use
+spine photos you have added on their own virtual shelves. This licence ends
+when you delete the content or your account, except for copies other users
+added to their shelves before then (until the deletion process removes the
+photo) and for limited backup copies.
 
-Book titles, author names, and cover images retrieved through the Google
-Books API are provided by third parties and may be subject to their own
-terms. We make no warranty as to their accuracy.
+**(e) Copyright complaints.** If you believe content in the App infringes
+your copyright, email us with: (i) the work you say is infringed; (ii) the
+content you say infringes it (a screenshot, or the username and shelf where
+it appears); (iii) your contact details; (iv) a statement that you believe
+in good faith the use is not authorised by the owner, its agent, or the law;
+(v) a statement, under penalty of perjury, that your notice is accurate and
+that you are the owner or authorised to act for the owner; and (vi) your
+physical or electronic signature. We will remove infringing content promptly
+and ban repeat infringers.
 
-## 5. Subscriptions
+**(f) Responsibility for your content.** You are responsible for your User
+Content. You agree to indemnify the developer against claims, losses, and
+reasonable legal costs arising from User Content you post in breach of
+these Terms, to the extent the law allows.
 
-TinyShelves Pro is an optional auto-renewable subscription (monthly or
-yearly) purchased through Apple In-App Purchase.
+## 5. Book information, cover images, and AI artwork
 
-- Payment is charged to your Apple account at confirmation of purchase.
-- The subscription renews automatically unless cancelled at least 24 hours
-  before the end of the current period; your account is charged for renewal
-  within 24 hours before the period ends.
-- You can manage or cancel the subscription in your device's App Store
-  subscription settings at any time. Deleting the App does not cancel the
+Book titles, authors, ISBNs, and cover images come from ISBNdb and from
+other users, and may be inaccurate or incomplete. Some books show a
+decorative spine illustration made in advance with generative AI tools; it
+is an illustration, not the publisher's real design, and may not match the
+actual book. Book titles, cover art, and trademarks belong to their
+respective owners; the App is not affiliated with or endorsed by any
+publisher or author.
+
+## 6. Text recognition
+
+If you allow it, the App sends spine and shelf photos to Google Cloud
+Vision to read the titles. Results are automated suggestions and may be
+wrong; please check them before saving.
+
+## 7. TinyShelves Premium (subscriptions)
+
+The App is free to use. Free accounts can create up to 3 bookshelves.
+TinyShelves Premium is an optional auto-renewable subscription that adds
+unlimited bookshelves and the home-screen widget. The available periods and
+prices are shown in the App before you buy.
+
+- Payment is charged to your Apple Account when you confirm the purchase.
+- The subscription **renews automatically** at the same price and period
+  unless you turn off auto-renew at least 24 hours before the end of the
+  current period. Your account is charged for renewal within 24 hours before
+  the current period ends.
+- You can manage or cancel your subscription at any time in your Apple
+  Account subscription settings (iOS Settings → [your name] →
+  Subscriptions), or in the App under Settings → Premium Member → Manage
+  Subscription. **Deleting the App or your
+  TinyShelves account does not cancel the subscription.**
+- If a free trial is offered, any unused part of it ends when you buy a
   subscription.
-- Refunds are handled by Apple under the App Store terms.
-- Prices may change; you will be notified as required by Apple, and
-  continued use after a price change takes effect constitutes acceptance.
+- Refunds are handled by Apple under its policies; request one at
+  reportaproblem.apple.com.
+- Prices and Premium features may change. Apple will notify you of price
+  increases as required, and you can cancel before a new price applies.
+- If you have a subscription on the same Apple Account, use Settings →
+  Restore Purchases.
 
-## 6. Acceptable Use
+## 8. Acceptable use
 
-You agree not to misuse the App, including by attempting to access other
-users' private data, probing or disrupting the service, circumventing
-subscription entitlements, using the App for unlawful purposes, or
-harassing other users.
+You agree not to: access or attempt to access other users' private data;
+probe, scan, overload, or disrupt the App or its servers; scrape or
+bulk-download content; circumvent subscription features or usage limits;
+create accounts to evade a ban; impersonate anyone; or use the App for any
+unlawful purpose.
 
-## 7. Termination
+## 9. Ending these Terms
 
-You may stop using the App at any time and may delete your account in
-Settings. We may suspend or terminate your access to the App or its
-community features if you violate these Terms. Sections 3(b), 3(e), and
-8–11 survive termination.
+You can stop using the App at any time and delete your account in
+Settings → Account Deletion. We may suspend or end your access, or remove
+your content, if you break these Terms or if we stop offering the App.
+Sections 4(d)–(f) and 10–15 continue to apply after these Terms end.
 
-## 8. Disclaimer of Warranties
+## 10. Disclaimer of warranties
 
-THE APP IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTIES OF ANY
-KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE
-APP WILL BE UNINTERRUPTED, ERROR-FREE, OR THAT DATA WILL NEVER BE LOST —
-KEEP YOUR OWN RECORDS OF ANYTHING IMPORTANT.
+TO THE EXTENT THE LAW ALLOWS, THE APP IS PROVIDED "AS IS" AND "AS
+AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE
+DO NOT PROMISE THAT THE APP WILL BE UNINTERRUPTED, ERROR-FREE, OR THAT DATA
+WILL NEVER BE LOST.
 
-## 9. Limitation of Liability
+## 11. Limitation of liability
 
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE DEVELOPER WILL NOT BE LIABLE
-FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES,
-OR ANY LOSS OF DATA, ARISING FROM YOUR USE OF THE APP. OUR TOTAL LIABILITY
-FOR ANY CLAIM RELATING TO THE APP WILL NOT EXCEED THE AMOUNT YOU PAID US
-THROUGH THE APP IN THE TWELVE MONTHS BEFORE THE CLAIM AROSE (OR US$10 IF
-YOU HAVE PAID NOTHING). Some jurisdictions do not allow certain limitations,
-so parts of this section may not apply to you.
+TO THE EXTENT THE LAW ALLOWS, THE DEVELOPER WILL NOT BE LIABLE FOR ANY
+INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY
+LOSS OF DATA, ARISING FROM YOUR USE OF THE APP. OUR TOTAL LIABILITY FOR ANY
+CLAIM RELATING TO THE APP WILL NOT EXCEED THE AMOUNT YOU PAID FOR THE APP AND
+SUBSCRIPTIONS IN THE TWELVE MONTHS BEFORE THE CLAIM AROSE, OR US$10 IF YOU
+PAID NOTHING.
 
-## 10. Apple-Specific Terms
+Nothing in these Terms limits liability that cannot be limited by law (such
+as for death or personal injury caused by negligence, or fraud), or takes
+away rights you have as a consumer under the mandatory laws of the country
+where you live.
 
-These terms are required by Apple for apps distributed through the App
-Store:
+## 12. Governing law and disputes
 
-- These Terms are between you and the developer only; Apple is not a party
-  and is not responsible for the App or its content.
-- The license granted to you is limited to use of the App on Apple-branded
-  products that you own or control, as permitted by the App Store Terms of
-  Service, except that the App may be accessed by other accounts associated
-  with you via Family Sharing or volume purchasing.
-- Apple has no obligation to furnish maintenance or support for the App.
-- In the event the App fails to conform to an applicable warranty, you may
-  notify Apple and Apple will refund the purchase price (if any); to the
-  maximum extent permitted by law, Apple has no other warranty obligation.
-- The developer, not Apple, is responsible for addressing any claims
-  relating to the App, including product liability claims, claims that the
-  App fails to conform to legal or regulatory requirements, and consumer
-  protection or similar claims.
-- In the event of a third-party claim that the App or your possession and
-  use of it infringes intellectual property rights, the developer, not
-  Apple, is responsible for the investigation, defense, settlement, and
-  discharge of such claim.
-- You represent that you are not located in a country subject to a U.S.
-  Government embargo or designated as a "terrorist supporting" country, and
-  that you are not on any U.S. Government list of prohibited or restricted
-  parties.
-- Apple and its subsidiaries are third-party beneficiaries of these Terms
-  and may enforce them against you.
+These Terms are governed by the laws of the jurisdiction in which the
+developer resides, without regard to its conflict-of-law rules. If you are
+a consumer, you also keep the protection of the mandatory laws of your
+country of residence and may bring claims in its courts. Before bringing a
+claim, please email us so we can try to resolve it informally.
 
-## 11. Governing Law
+## 13. Apple-required terms
 
-These Terms are governed by the laws of [YOUR STATE/COUNTRY — e.g., the
-State of New York, USA], without regard to conflict-of-law principles.
+The following apply because you obtained the App from the App Store:
 
-## 12. Changes to These Terms
+1. **Acknowledgement.** These Terms are between you and the developer only,
+   not Apple. The developer, not Apple, is solely responsible for the App
+   and its content. These Terms may not provide for usage rules that
+   conflict with the Apple Media Services Terms and Conditions.
+2. **Scope of licence.** The licence in Section 2 is limited to use on
+   Apple-branded products that you own or control, as permitted by the
+   Usage Rules in the Apple Media Services Terms and Conditions, except that
+   the App may be accessed by other accounts associated with you through
+   Family Sharing or volume purchasing.
+3. **Maintenance and support.** The developer is solely responsible for
+   maintenance and support of the App. Apple has no obligation to provide
+   any maintenance or support for the App.
+4. **Warranty.** The developer is solely responsible for any product
+   warranties not effectively disclaimed. If the App fails to conform to any
+   applicable warranty, you may notify Apple and Apple will refund the
+   purchase price, if any, for the App. To the maximum extent permitted by
+   law, Apple has no other warranty obligation with respect to the App, and
+   any other claims, losses, liabilities, damages, costs, or expenses
+   attributable to any failure to conform to a warranty are the developer's
+   responsibility.
+5. **Product claims.** The developer, not Apple, is responsible for
+   addressing any claims by you or a third party relating to the App or your
+   possession and use of it, including (i) product liability claims; (ii) any
+   claim that the App fails to conform to any applicable legal or regulatory
+   requirement; and (iii) claims arising under consumer protection, privacy,
+   or similar legislation.
+6. **Intellectual property.** If a third party claims that the App or your
+   possession and use of it infringes that third party's intellectual
+   property rights, the developer, not Apple, is solely responsible for the
+   investigation, defence, settlement, and discharge of that claim.
+7. **Legal compliance.** You represent and warrant that (i) you are not
+   located in a country that is subject to a U.S. Government embargo, or
+   that has been designated by the U.S. Government as a "terrorist
+   supporting" country; and (ii) you are not listed on any U.S. Government
+   list of prohibited or restricted parties.
+8. **Developer name and contact.** Questions, complaints, or claims about
+   the App should be directed to Matthew Zimmerman at
+   matthew.zimmerman7@gmail.com.
+9. **Third-party terms.** You must comply with applicable third-party terms
+   when using the App, such as your wireless data service agreement.
+10. **Third-party beneficiary.** Apple and Apple's subsidiaries are
+    third-party beneficiaries of these Terms, and upon your acceptance of
+    these Terms, Apple will have the right (and will be deemed to have
+    accepted the right) to enforce these Terms against you as a third-party
+    beneficiary.
 
-We may update these Terms from time to time. Material changes will be
-reflected in the effective date above and, where appropriate, announced in
-the App. Continued use after changes take effect constitutes acceptance.
+## 14. Changes to these Terms
 
-## 13. Contact
+We may update these Terms. If a change is material, we will update the
+effective date and tell you in the App before it takes effect. If you keep
+using the App after that, the updated Terms apply; if you do not agree, stop
+using the App and delete your account.
+
+## 15. General
+
+If any part of these Terms is found unenforceable, the rest remains in
+effect. These Terms and the Privacy Policy are the entire agreement between
+you and the developer about the App. Our failure to enforce a provision is
+not a waiver. You may not transfer these Terms; we may transfer them to
+someone who takes over the App.
+
+## 16. Contact
 
 Questions about these Terms: **matthew.zimmerman7@gmail.com**

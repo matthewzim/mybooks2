@@ -27,6 +27,7 @@ import {
 import { bookDedupeKey, isbndbService } from './isbndb';
 import { normalizeAuthorName, normalizeBookTitle } from '@/utils/bookText';
 import { getAiSpinePublicUrl } from './aiSpines';
+import { moderationService } from './moderation';
 import type {
   Book,
   CommunityBookSpine,
@@ -496,15 +497,22 @@ class BooksService {
       const to = from + pageSize;
       query = query.range(from, to).order('created_at', { ascending: false });
 
-      const { data, error } = await query;
+      const [{ data, error }, blockedIds] = await Promise.all([
+        query,
+        moderationService.getBlockedUserIds(),
+      ]);
 
       if (error) throw error;
 
       const rows = data || [];
       const hasMore = rows.length > pageSize;
+      // Blocked users' uploads are dropped after paging, so a page can come
+      // back a little short; hasMore still reflects the unfiltered corpus.
+      const blocked = new Set(blockedIds);
 
       const communityBooks: CommunityBookSpine[] = rows
         .slice(0, pageSize)
+        .filter((book: any) => !book.uploaded_by_user_id || !blocked.has(book.uploaded_by_user_id))
         .map((book: any) => ({
           id: book.id,
           title: book.title,
@@ -754,15 +762,24 @@ class BooksService {
         query = query.eq('title', book.title).eq('author', book.author);
       }
 
-      const { data, error } = await query;
+      // Photos from users this person has blocked never appear in their
+      // picker (App Review Guideline 1.2).
+      const [{ data, error }, blockedIds] = await Promise.all([
+        query,
+        moderationService.getBlockedUserIds(),
+      ]);
 
       if (error) throw error;
 
+      const blocked = new Set(blockedIds);
       const seenUrls = new Set<string>();
       const alternatives: CommunityBookSpine[] = [];
 
       for (const row of data || []) {
         if (!row.image_url || seenUrls.has(row.image_url)) {
+          continue;
+        }
+        if (row.uploaded_by_user_id && blocked.has(row.uploaded_by_user_id)) {
           continue;
         }
 

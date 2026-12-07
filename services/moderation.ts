@@ -38,11 +38,14 @@ class ModerationService {
    * @param reportedUserId - The user whose content is being reported
    * @param reason - One of REPORT_REASONS
    * @param bookshelfId - Optional shelf the report refers to
+   * @param details - Optional free-form context for the reviewer, e.g. the
+   *   book row and storage path of a reported community spine photo
    */
   async reportUser(
     reportedUserId: string,
     reason: string,
-    bookshelfId?: string
+    bookshelfId?: string,
+    details?: string
   ): Promise<ApiResponse<null>> {
     try {
       const reporterId = await this.requireUserId();
@@ -52,6 +55,7 @@ class ModerationService {
         reported_user_id: reportedUserId,
         bookshelf_id: bookshelfId ?? null,
         reason,
+        details: details ?? null,
       });
 
       if (error) throw error;

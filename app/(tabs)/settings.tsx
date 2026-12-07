@@ -45,6 +45,15 @@ import {
   getSerifFontFamily,
 } from '@/constants/theme';
 import { LEGAL_URLS } from '@/constants/legal';
+import { clearOcrConsent } from '@/utils/ocrConsent';
+import Constants from 'expo-constants';
+
+/** "1.0.0" from app.json, plus the native build number when running a build. */
+const APP_VERSION_LABEL = (() => {
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const build = Constants.expoConfig?.ios?.buildNumber;
+  return build ? `${version} (${build})` : version;
+})();
 import { FREE_TIER_LIMITS } from '@/services/revenuecat';
 import { bookshelvesService } from '@/services/bookshelves';
 import { booksService } from '@/services/books';
@@ -434,6 +443,7 @@ export default function SettingsScreen() {
     await Promise.all([
       AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY),
       widgetManager.clearWidgetData(),
+      clearOcrConsent(),
     ]);
   };
 
@@ -858,7 +868,7 @@ export default function SettingsScreen() {
             <SettingsRow
               icon="information-circle-outline"
               title="App Version"
-              subtitle="1.0.0"
+              subtitle={APP_VERSION_LABEL}
               colors={colors}
             />
             <SettingsRow

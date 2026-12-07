@@ -3,32 +3,36 @@
  *
  * Apple requires apps that offer auto-renewable subscriptions to expose
  * functional links to a Privacy Policy and Terms of Use (EULA) inside the
- * app (App Review Guideline 3.1.2). These same URLs must also be entered
- * in App Store Connect (App Privacy section and the app description /
- * License Agreement field) and in the RevenueCat paywall configuration.
+ * app and in the purchase flow (App Review Guideline 3.1.2). These same URLs
+ * must also be entered in App Store Connect (Privacy Policy URL, and the
+ * License Agreement / app description), and in the RevenueCat paywall.
+ *
+ * The documents live in legal/ in this repository. Publish them verbatim at
+ * the URLs below BEFORE submitting for review: a dead link here is an
+ * automatic rejection. See docs/APP_STORE_SUBMISSION_CHECKLIST.md.
  */
+
+/** Where legal/privacy-policy.md and legal/terms-of-use.md are published. */
+const LEGAL_SITE = 'https://matthewzim.github.io/virtual-library-legal';
+
 export const LEGAL_URLS = {
   /**
-   * Apple's standard EULA is explicitly allowed for subscription apps and
-   * is a valid link to ship with. A custom Terms of Use draft (with Apple's
-   * required minimum terms and a UGC/IP clause) lives at
-   * legal/terms-of-use.md — once you host it, point this at that URL.
+   * The app's own Terms of Use (legal/terms-of-use.md). Apple's standard
+   * EULA is not enough here: because the app has user-generated content,
+   * Guideline 1.2 requires terms that users agree to and that state there is
+   * no tolerance for objectionable content or abusive users. The custom
+   * terms include Apple's minimum EULA terms (section 13).
    */
-  TERMS_OF_USE:
-    'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+  TERMS_OF_USE: `${LEGAL_SITE}/terms-of-use`,
+
+  /** legal/privacy-policy.md */
+  PRIVACY_POLICY: `${LEGAL_SITE}/privacy-policy`,
 
   /**
-   * TODO(before App Store submission): host legal/privacy-policy.md and
-   * replace this with its live URL. This page MUST be reachable before you
-   * submit for review — a broken link here is a guaranteed rejection.
-   */
-  PRIVACY_POLICY:
-    'https://matthewzim.github.io/virtual-library-legal/privacy-policy',
-
-  /**
-   * TODO(before App Store submission): replace with a monitored support
-   * contact page or email. Also entered as the Support URL in App Store
-   * Connect.
+   * Support contact, also published in the Terms (Guideline 1.2 requires
+   * contact information for UGC apps). The App Store Connect "Support URL"
+   * must be a web page, not a mailto: link — use a page that shows this
+   * address.
    */
   SUPPORT: 'mailto:matthew.zimmerman7@gmail.com',
 } as const;

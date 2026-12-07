@@ -6,13 +6,20 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Animated, Pressable, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Spacing, Typography, BorderRadius, getFontFamily, getSerifFontFamily } from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
 import { SleepingCat } from '@/components/SleepingCat';
 import { useOnboarding } from './OnboardingContext';
+import { LEGAL_URLS } from '@/constants/legal';
+
+function openLegal(url: string) {
+  Linking.openURL(url).catch(() => {
+    // No browser available; the same links are in Settings → About.
+  });
+}
 
 export function WelcomeStep() {
   const { colors } = useTheme();
@@ -115,6 +122,32 @@ export function WelcomeStep() {
               Skip setup
             </Text>
           </Pressable>
+
+          {/*
+            Agreement to the Terms before any community content is reachable
+            (App Review Guideline 1.2). Both buttons above lead into the app,
+            so this sits below them and covers either path.
+          */}
+          <Text style={[styles.legalText, { color: colors.textLight }]}>
+            By continuing, you agree to the{' '}
+            <Text
+              style={[styles.legalLink, { color: colors.textSecondary }]}
+              onPress={() => openLegal(LEGAL_URLS.TERMS_OF_USE)}
+              accessibilityRole="link"
+            >
+              Terms of Use
+            </Text>
+            , including our zero-tolerance policy for objectionable content and
+            abusive users, and acknowledge the{' '}
+            <Text
+              style={[styles.legalLink, { color: colors.textSecondary }]}
+              onPress={() => openLegal(LEGAL_URLS.PRIVACY_POLICY)}
+              accessibilityRole="link"
+            >
+              Privacy Policy
+            </Text>
+            .
+          </Text>
         </View>
       </Animated.View>
     </View>
@@ -184,5 +217,16 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: Typography.sizes.md,
     fontFamily: getFontFamily('medium'),
+  },
+  legalText: {
+    fontSize: Typography.sizes.xs,
+    fontFamily: getFontFamily('regular'),
+    textAlign: 'center',
+    lineHeight: 16,
+    paddingHorizontal: Spacing.sm,
+  },
+  legalLink: {
+    fontFamily: getFontFamily('semibold'),
+    textDecorationLine: 'underline',
   },
 });
